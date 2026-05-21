@@ -30,6 +30,7 @@ export function ServiceManager({ slug }: { slug: string }) {
 
   const isOwner = user?.role?.toLowerCase() === "dono";
   const planoAtual = (user?.plan || "trial") as "trial" | "starter" | "pro" | "premium";
+  const isStarter = ["starter", "pro", "premium"].includes(planoAtual);
 
   useEffect(() => {
     if (slug) {
@@ -78,9 +79,7 @@ export function ServiceManager({ slug }: { slug: string }) {
   const handleDelete = async (id: string) => {
     if (!confirm("Tem certeza?")) return;
     setDeletingId(id);
-    await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/services/${id}`, {
-      method: "DELETE",
-    });
+    await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/services/${id}`, { method: "DELETE" });
     fetchServices();
     setDeletingId(null);
   };
@@ -154,9 +153,7 @@ export function ServiceManager({ slug }: { slug: string }) {
 
   const removeService = async (bsId: string) => {
     setUnassigningId(bsId);
-    await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/barberservices/${bsId}`, {
-      method: "DELETE",
-    });
+    await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/barberservices/${bsId}`, { method: "DELETE" });
     fetchBarberServices(selectedBarber);
     setUnassigningId(null);
   };
@@ -201,10 +198,7 @@ export function ServiceManager({ slug }: { slug: string }) {
       } else {
         const response = await fetchWithAuth(
           `${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/barbers/${blockFormData.barber_id}/blocked-times`,
-          {
-            method: "POST",
-            body: JSON.stringify(payload),
-          }
+          { method: "POST", body: JSON.stringify(payload) }
         );
         if (!response.ok) {
           const errorData = await response.json();
@@ -231,6 +225,7 @@ export function ServiceManager({ slug }: { slug: string }) {
         <button onClick={() => setActiveTab("offtimes")} className={`flex-1 py-2 text-xs font-bold uppercase transition-all ${activeTab === "offtimes" ? "text-amber-500 border-b-2 border-amber-500" : "text-zinc-500"}`}>Folgas</button>
       </div>
 
+      {/* ── SERVIÇOS ── */}
       {activeTab === "services" && (
         <>
           <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
@@ -242,7 +237,10 @@ export function ServiceManager({ slug }: { slug: string }) {
           <div className="grid gap-2">
             {services.map(s => (
               <div key={s.id} className="bg-zinc-800/50 border border-zinc-700 rounded-lg p-3 flex justify-between items-center text-xs">
-                <div><p className="text-white font-bold">{s.name}</p><p className="text-amber-500 text-[10px]">R$ {s.price} | {s.duration_minutes}min</p></div>
+                <div>
+                  <p className="text-white font-bold">{s.name}</p>
+                  <p className="text-amber-500 text-[10px]">R$ {s.price} | {s.duration_minutes}min</p>
+                </div>
                 <div className="flex gap-3">
                   <button onClick={() => handleEdit(s)} className="text-amber-500 uppercase font-bold text-[10px]">Editar</button>
                   <button onClick={() => handleDelete(s.id)} className="text-red-500 uppercase font-bold text-[10px]">{deletingId === s.id ? "..." : "Excluir"}</button>
@@ -253,56 +251,84 @@ export function ServiceManager({ slug }: { slug: string }) {
         </>
       )}
 
+      {/* ── EQUIPE ── */}
       {activeTab === "assignments" && (
-        <PlanGate planoAtual={planoAtual} planoNecessario="starter">
-          <div className="space-y-6">
+        <div className="space-y-6">
+
+          {/* Cadastrar novo profissional → starter+ */}
+          <PlanGate planoAtual={planoAtual} planoNecessario="starter">
             <form onSubmit={handleCreateBarber} className="bg-zinc-800/20 p-4 rounded border border-zinc-800 grid grid-cols-1 md:grid-cols-2 gap-3">
               <input type="text" placeholder="Nome" value={barberFormData.username} onChange={e => setBarberFormData({...barberFormData, username: e.target.value})} className="bg-black border border-zinc-700 p-2 text-xs text-white" />
               <input type="email" placeholder="Email" value={barberFormData.email} onChange={e => setBarberFormData({...barberFormData, email: e.target.value})} className="bg-black border border-zinc-700 p-2 text-xs text-white" />
               <input type="password" placeholder="Senha" value={barberFormData.password} onChange={e => setBarberFormData({...barberFormData, password: e.target.value})} className="bg-black border border-zinc-700 p-2 text-xs text-white" />
               <button type="submit" disabled={isCreatingBarber} className="bg-amber-500 text-black text-[10px] font-black py-2 rounded uppercase">{isCreatingBarber ? "..." : "Cadastrar"}</button>
             </form>
-            <div className="space-y-2">
-              {barbers.map(b => (
-                <div key={b.id} className={`p-3 rounded border ${selectedBarber === b.id ? 'border-amber-500 bg-amber-500/5' : 'border-zinc-800 bg-black/40'}`}>
-                  <div className="flex justify-between items-center">
-                    <span className="text-white text-xs font-bold uppercase">{b.username} {!b.is_active && <span className="text-red-500 text-[8px]">(Inativo)</span>}</span>
-                    <div className="flex gap-4">
-                      <button onClick={() => handleToggleBarberStatus(b.id, b.is_active)} className="text-zinc-500 text-[10px] font-bold uppercase hover:text-red-500">
+          </PlanGate>
+
+          {/* Listagem + vinculação de serviços → trial+ (sem gate) */}
+          <div className="space-y-2">
+            {barbers.map(b => (
+              <div key={b.id} className={`p-3 rounded border ${selectedBarber === b.id ? 'border-amber-500 bg-amber-500/5' : 'border-zinc-800 bg-black/40'}`}>
+                <div className="flex justify-between items-center">
+                  <span className="text-white text-xs font-bold uppercase">
+                    {b.username} {!b.is_active && <span className="text-red-500 text-[8px]">(Inativo)</span>}
+                  </span>
+                  <div className="flex gap-4">
+                    {/* Demitir/Reativar → só aparece no starter+ */}
+                    {isStarter && (
+                      <button
+                        onClick={() => handleToggleBarberStatus(b.id, b.is_active)}
+                        className="text-zinc-500 text-[10px] font-bold uppercase hover:text-red-500"
+                      >
                         {togglingBarberId === b.id ? "..." : (b.is_active ? "Demitir" : "Reativar")}
                       </button>
-                      <button onClick={() => setSelectedBarber(b.id)} className="text-amber-500 text-[10px] font-bold uppercase">Selecionar</button>
+                    )}
+                    <button onClick={() => setSelectedBarber(b.id)} className="text-amber-500 text-[10px] font-bold uppercase">
+                      Selecionar
+                    </button>
+                  </div>
+                </div>
+
+                {/* Vinculação de serviços → trial+ */}
+                {selectedBarber === b.id && (
+                  <div className="mt-4 pt-4 border-t border-zinc-800 grid md:grid-cols-2 gap-4">
+                    <div>
+                      <h5 className="text-amber-500 text-[9px] font-bold uppercase mb-2">Serviços Atuais</h5>
+                      {barberServices.length === 0 && (
+                        <p className="text-zinc-500 text-[10px]">Nenhum serviço vinculado.</p>
+                      )}
+                      {barberServices.map(bs => (
+                        <div key={bs.id} className="flex justify-between text-white text-[10px] bg-black/20 p-2 mb-1 rounded">
+                          <span>{services.find(s => s.id === bs.service_id)?.name}</span>
+                          <button onClick={() => removeService(bs.id)} className="text-red-500 uppercase">
+                            {unassigningId === bs.id ? "..." : "Remover"}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    <div>
+                      <h5 className="text-amber-500 text-[9px] font-bold uppercase mb-2">Adicionar</h5>
+                      {services.filter(s => !barberServices.some(bs => bs.service_id === s.id)).length === 0 && (
+                        <p className="text-zinc-500 text-[10px]">Todos os serviços já vinculados.</p>
+                      )}
+                      {services.filter(s => !barberServices.some(bs => bs.service_id === s.id)).map(s => (
+                        <div key={s.id} className="flex justify-between text-white text-[10px] bg-black/20 p-2 mb-1 rounded">
+                          <span>{s.name}</span>
+                          <button onClick={() => assignService(s.id)} className="text-amber-500 uppercase">
+                            {assigningService === s.id ? "..." : "Vincular"}
+                          </button>
+                        </div>
+                      ))}
                     </div>
                   </div>
-                  {selectedBarber === b.id && (
-                    <div className="mt-4 pt-4 border-t border-zinc-800 grid md:grid-cols-2 gap-4">
-                      <div>
-                        <h5 className="text-amber-500 text-[9px] font-bold uppercase mb-2">Serviços Atuais</h5>
-                        {barberServices.map(bs => (
-                          <div key={bs.id} className="flex justify-between text-white text-[10px] bg-black/20 p-2 mb-1 rounded">
-                            <span>{services.find(s => s.id === bs.service_id)?.name}</span>
-                            <button onClick={() => removeService(bs.id)} className="text-red-500 uppercase">{unassigningId === bs.id ? "..." : "Remover"}</button>
-                          </div>
-                        ))}
-                      </div>
-                      <div>
-                        <h5 className="text-amber-500 text-[9px] font-bold uppercase mb-2">Adicionar</h5>
-                        {services.filter(s => !barberServices.some(bs => bs.service_id === s.id)).map(s => (
-                          <div key={s.id} className="flex justify-between text-white text-[10px] bg-black/20 p-2 mb-1 rounded">
-                            <span>{s.name}</span>
-                            <button onClick={() => assignService(s.id)} className="text-amber-500 uppercase">{assigningService === s.id ? "..." : "Vincular"}</button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
+                )}
+              </div>
+            ))}
           </div>
-        </PlanGate>
+        </div>
       )}
 
+      {/* ── FOLGAS ── */}
       {activeTab === "offtimes" && (
         <div className="space-y-4">
           <form onSubmit={handleBlockTime} className="bg-zinc-800/30 p-4 rounded-lg border border-zinc-700 grid gap-3">
@@ -323,7 +349,9 @@ export function ServiceManager({ slug }: { slug: string }) {
               </div>
             )}
             <div className="flex gap-2">
-              <button type="submit" disabled={loading} className="flex-1 bg-amber-500 text-black text-[10px] font-black py-2.5 rounded uppercase">{loading ? "Processando..." : (editingBlockId ? "Salvar Alteração" : "Bloquear Agenda")}</button>
+              <button type="submit" disabled={loading} className="flex-1 bg-amber-500 text-black text-[10px] font-black py-2.5 rounded uppercase">
+                {loading ? "Processando..." : (editingBlockId ? "Salvar Alteração" : "Bloquear Agenda")}
+              </button>
               {editingBlockId && (
                 <button type="button" onClick={() => { setEditingBlockId(null); setBlockFormData({ barber_id: "", date: "", start_time: "08:00", end_time: "19:00", is_full_day: true }); }} className="bg-zinc-700 text-white text-[10px] font-black px-4 rounded uppercase">Cancelar</button>
               )}
@@ -361,9 +389,7 @@ export function ServiceManager({ slug }: { slug: string }) {
                       <button
                         onClick={async () => {
                           if (!confirm("Remover bloqueio?")) return;
-                          await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/blocked-times/${block.id}`, {
-                            method: 'DELETE',
-                          });
+                          await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/blocked-times/${block.id}`, { method: 'DELETE' });
                           fetchBlockedTimes();
                         }}
                         className="text-red-500 font-bold uppercase"

@@ -28,12 +28,11 @@ const PerguntasFrequentes = () => {
     <section id="faq" className="py-24 bg-black px-6">
       <div className="max-w-3xl mx-auto">
         
-        {/* Cabeçalho compactado e elegante */}
         <div className="text-center mb-16">
           <h2 className="text-3xl md:text-4xl font-black text-white uppercase italic tracking-tighter">
             Dúvidas Comuns
           </h2>
-          <div className="w-12 h-1 bg-amber-500 mx-auto mt-4"></div>
+          <div className="w-12 h-1 mx-auto mt-4" style={{ backgroundColor: "var(--color-primary)" }}></div>
         </div>
 
         <div className="space-y-4">
@@ -43,10 +42,12 @@ const PerguntasFrequentes = () => {
               className="group border border-zinc-900 bg-zinc-950/50 rounded-sm overflow-hidden transition-all duration-300"
             >
               <summary className="flex items-center justify-between p-5 cursor-pointer list-none hover:bg-zinc-900 transition-colors">
-                <span className="text-sm md:text-base font-bold text-zinc-300 group-open:text-amber-500 uppercase tracking-tight transition-colors">
+                <span
+                  className="text-sm md:text-base font-bold text-zinc-300 uppercase tracking-tight transition-colors group-open:text-[var(--color-primary)]"
+                >
                   {faq.q}
                 </span>
-                <span className="text-amber-500 transition-transform duration-300 group-open:rotate-45">
+                <span className="transition-transform duration-300 group-open:rotate-45" style={{ color: "var(--color-primary)" }}>
                   <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                 </span>
               </summary>
@@ -57,7 +58,6 @@ const PerguntasFrequentes = () => {
           ))}
         </div>
 
-        {/* Call to Action final */}
         <div className="mt-12 text-center">
           <p className="text-zinc-600 text-[10px] uppercase font-black tracking-[0.2em]">
             Ainda tem dúvidas? Fale conosco pelo WhatsApp

@@ -9,9 +9,20 @@ interface Product {
   is_active: boolean;
 }
 
-export function ProductList({ slug }: { slug: string }) {
+export function ProductList({ slug, theme = "dark" }: { slug: string; theme?: "dark" | "light" }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const isDark = theme === "dark";
+
+  const sectionBg  = isDark ? ""              : "";
+  const heading    = isDark ? "text-white"    : "text-zinc-900";
+  const subText    = isDark ? "text-zinc-400" : "text-zinc-500";
+  const cardBg     = isDark
+    ? "bg-gradient-to-b from-zinc-900 to-zinc-950 border-zinc-800"
+    : "bg-gradient-to-b from-white to-zinc-50 border-zinc-200";
+  const nameText   = isDark ? "text-white"    : "text-zinc-900";
+  const stockText  = isDark ? "text-zinc-400" : "text-zinc-500";
 
   useEffect(() => {
     if (!slug) return;
@@ -22,7 +33,6 @@ export function ProductList({ slug }: { slug: string }) {
           `${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/products`
         );
         const data = await res.json();
-
         const ativos = data.filter((p: Product) => p.is_active);
         setProducts(ativos);
       } catch (err) {
@@ -35,64 +45,45 @@ export function ProductList({ slug }: { slug: string }) {
     loadProducts();
   }, [slug]);
 
-  // não renderiza nada se não tiver produtos
   if (loading || products.length === 0) return null;
 
   return (
     <section className="w-full py-20 mt-24">
-      {/* CONTAINER INTERNO CONTROLADO */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* HEADER */}
+
         <div className="mb-10">
-          <h2 className="text-white font-bold text-2xl">
+          <h2 className={`font-bold text-2xl ${heading}`}>
             Produtos disponíveis
           </h2>
-          <p className="text-zinc-400 text-sm mt-1">
-            Itens disponíveis para compra na barbearia
+          <p className={`text-sm mt-1 ${subText}`}>
+            Itens disponíveis para compra no estabelecimento
           </p>
         </div>
 
-        {/* GRID FLUIDO REAL */}
-        <div
-          className="
-            grid
-            gap-6
-            [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]
-          "
-        >
+        <div className="grid gap-6 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
           {products.map((product) => (
             <div
               key={product.id}
-              className="
-                bg-gradient-to-b from-zinc-900 to-zinc-950
-                border border-zinc-800
-                rounded-2xl
-                p-5
-                flex
-                flex-col
-                justify-between
-                transition
-                hover:border-amber-500/40
-              "
+              className={`border rounded-2xl p-5 flex flex-col justify-between transition-all duration-300 ${cardBg}`}
+              onMouseEnter={(e) =>
+                (e.currentTarget.style.borderColor =
+                  "color-mix(in srgb, var(--color-primary) 40%, transparent)")
+              }
+              onMouseLeave={(e) => (e.currentTarget.style.borderColor = "")}
             >
-              {/* INFO */}
               <div>
-                <h3 className="text-white font-semibold text-base leading-tight">
+                <h3 className={`font-semibold text-base leading-tight ${nameText}`}>
                   {product.name}
                 </h3>
-
-                <p className="text-amber-400 font-bold text-lg mt-2">
+                <p className="font-bold text-lg mt-2" style={{ color: "var(--color-primary)" }}>
                   R$ {Number(product.price).toFixed(2)}
                 </p>
               </div>
 
-              {/* FOOTER */}
               <div className="mt-4 flex items-center justify-between">
-                <span className="text-xs text-zinc-400">
+                <span className={`text-xs ${stockText}`}>
                   Estoque: {product.stock_quantity}
                 </span>
-
                 {product.stock_quantity === 0 && (
                   <span className="text-xs text-red-500 font-bold uppercase">
                     Indisponível
@@ -102,7 +93,6 @@ export function ProductList({ slug }: { slug: string }) {
             </div>
           ))}
         </div>
-
       </div>
     </section>
   );

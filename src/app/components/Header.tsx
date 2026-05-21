@@ -20,11 +20,8 @@ const Header = ({ shop, custom }: { shop?: any, custom?: any }) => {
   return (
     <header className="fixed top-0 left-0 w-full h-[70px] bg-black/95 backdrop-blur-md text-white flex items-center justify-between px-4 sm:px-8 z-[100] border-b border-zinc-900">
       
-      {/* NOME + LOGO À ESQUERDA */}
       <div className="flex items-center gap-3 min-w-0 flex-1">
         <Link href={slug ? `/${slug}` : "/"} className="flex items-center gap-3 min-w-0">
-          
-          {/* Logo — só exibe se existir */}
           {custom?.logo_url && (
             <img
               src={custom.logo_url}
@@ -32,19 +29,25 @@ const Header = ({ shop, custom }: { shop?: any, custom?: any }) => {
               className="h-9 w-9 rounded-full object-cover border border-zinc-800 shrink-0"
             />
           )}
-
-          <h1 className="text-sm sm:text-xl text-white font-black uppercase tracking-tighter italic truncate hover:text-amber-500 transition-colors">
+          <h1
+            className="text-sm sm:text-xl text-white font-black uppercase tracking-tighter italic truncate transition-colors"
+            onMouseEnter={e => (e.currentTarget.style.color = "var(--color-primary)")}
+            onMouseLeave={e => (e.currentTarget.style.color = "")}
+          >
             {displayName}
           </h1>
         </Link>
       </div>
 
-      {/* AÇÕES À DIREITA */}
       <div className="flex items-center gap-3 sm:gap-6 ml-4">
         {!isDashboard ? (
           <Link 
-            href={`/${slug}/agendamento`} 
-            className="whitespace-nowrap px-4 py-2 bg-amber-500 text-black font-black rounded-sm uppercase text-[10px] tracking-widest active:scale-95 transition-all shadow-[0_0_15px_rgba(245,158,11,0.2)]"
+            href={`/${slug}/agendamento`}
+            className="whitespace-nowrap px-4 py-2 text-white font-black rounded-sm uppercase text-[10px] tracking-widest active:scale-95 transition-all"
+            style={{
+              backgroundColor: "var(--color-primary)",
+              boxShadow: "0 0 15px color-mix(in srgb, var(--color-primary) 20%, transparent)",
+            }}
           >
             Agendar
           </Link>

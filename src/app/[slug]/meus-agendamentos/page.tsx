@@ -3,6 +3,10 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 
+// helper para nunca usar cache
+const apiFetch = (url: string, options?: RequestInit) =>
+  fetch(url, { ...options, cache: "no-store" });
+
 export default function MeusAgendamentos() {
   const { slug } = useParams();
   const router = useRouter();
@@ -11,7 +15,6 @@ export default function MeusAgendamentos() {
   const [appointments, setAppointments] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // 🔹 edição
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editData, setEditData] = useState<any>({
     barber_id: "",
@@ -20,20 +23,18 @@ export default function MeusAgendamentos() {
     appointment_time: "",
   });
 
-  // 🔹 dados da API
   const [barbers, setBarbers] = useState<any[]>([]);
   const [services, setServices] = useState<any[]>([]);
   const [availableTimes, setAvailableTimes] = useState<string[]>([]);
 
   /* ===============================
-     BUSCAR AGENDAMENTOS (NÃO MEXE)
+     BUSCAR AGENDAMENTOS
   =============================== */
   const handleSearch = async () => {
     if (!phone) return;
     setLoading(true);
-
     try {
-      const res = await fetch(
+      const res = await apiFetch(
         `${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/appointment/check/${phone}`
       );
       const data = await res.json();
@@ -46,13 +47,12 @@ export default function MeusAgendamentos() {
   };
 
   /* ===============================
-     CANCELAR (NÃO MEXE)
+     CANCELAR
   =============================== */
   const handleCancel = async (appointmentId: string) => {
     if (!confirm("Deseja realmente cancelar este agendamento?")) return;
-
     try {
-      const res = await fetch(
+      const res = await apiFetch(
         `${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/appointment/cancel/client`,
         {
           method: "PATCH",
@@ -60,12 +60,9 @@ export default function MeusAgendamentos() {
           body: JSON.stringify({ telefone: phone }),
         }
       );
-
       if (res.ok) {
         alert("Agendamento cancelado com sucesso!");
-        setAppointments((prev) =>
-          prev.filter((app) => app.id !== appointmentId)
-        );
+        setAppointments((prev) => prev.filter((app) => app.id !== appointmentId));
       } else {
         const data = await res.json();
         alert(data.error || "Erro ao cancelar.");
@@ -80,57 +77,82 @@ export default function MeusAgendamentos() {
   =============================== */
   const handleEdit = async (app: any) => {
     setEditingId(app.id);
+    setAvailableTimes([]);
+    setServices([]);
+    setBarbers([]);
 
-    setEditData({
-      barber_id: app.barber_id,
-      service_id: app.service_id,
-      appointment_date: app.appointment_date,
-      appointment_time: app.appointment_time.slice(0, 5),
-    });
+    const barberId: string = app.barber_id;
+    const serviceId: string = app.service_id;
+    const date: string = app.appointment_date;
+    const time: string = app.appointment_time.slice(0, 5);
 
-    const [barbersRes, servicesRes] = await Promise.all([
-      fetch(`${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/barbers`),
-      fetch(`${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/services`),
+    setEditData({ barber_id: barberId, service_id: serviceId, appointment_date: date, appointment_time: time });
+
+    // busca barbers + serviços do profissional em paralelo
+    const [barbersRes, allServicesRes, barberServicesRes] = await Promise.all([
+      apiFetch(`${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/barbers`),
+      apiFetch(`${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/services`),
+      apiFetch(`${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/barberservices/barbers/${barberId}/services`),
     ]);
 
-    setBarbers(await barbersRes.json());
-    setServices(await servicesRes.json());
+    const barbersData: any[] = await barbersRes.json();
+    const allServices: any[] = await allServicesRes.json();
+    const barberServices: any[] = await barberServicesRes.json();
+    const filteredServices = allServices.filter((s) =>
+      barberServices.some((bs) => bs.service_id === s.id)
+    );
+
+    setBarbers(barbersData);
+    setServices(filteredServices);
+
+    // busca horários com variáveis locais — não depende do state
+    const availRes = await apiFetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/availability?barber_id=${barberId}&service_id=${serviceId}&data=${date}`
+    );
+    const availData = await availRes.json();
+    setAvailableTimes(Array.isArray(availData) ? availData : []);
   };
 
   /* ===============================
-     HORÁRIOS DISPONÍVEIS
+     HORÁRIOS — reage a mudanças após abertura
   =============================== */
   useEffect(() => {
-    if (
-      !editData.barber_id ||
-      !editData.service_id ||
-      !editData.appointment_date
-    )
-      return;
+    if (!editingId) return;
+    if (!editData.barber_id || !editData.service_id || !editData.appointment_date) return;
 
-    async function loadAvailability() {
-      const res = await fetch(
+    const loadAvailability = async () => {
+      const res = await apiFetch(
         `${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/availability?barber_id=${editData.barber_id}&service_id=${editData.service_id}&data=${editData.appointment_date}`
       );
-
       const data = await res.json();
       setAvailableTimes(Array.isArray(data) ? data : []);
-    }
+    };
 
     loadAvailability();
-  }, [
-    editData.barber_id,
-    editData.service_id,
-    editData.appointment_date,
-    slug,
-  ]);
+  }, [editData.barber_id, editData.service_id, editData.appointment_date]);
 
   /* ===============================
-     SALVAR EDIÇÃO (PUT)
+     HELPER — serviços do profissional (troca de profissional)
+  =============================== */
+  const loadServicesByBarber = async (barberId: string) => {
+    const [allServicesRes, barberServicesRes] = await Promise.all([
+      apiFetch(`${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/services`),
+      apiFetch(`${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/barberservices/barbers/${barberId}/services`),
+    ]);
+    const allServices: any[] = await allServicesRes.json();
+    const barberServices: any[] = await barberServicesRes.json();
+    const filtered = allServices.filter((s) =>
+      barberServices.some((bs) => bs.service_id === s.id)
+    );
+    setServices(filtered);
+  };
+
+  /* ===============================
+     SALVAR EDIÇÃO
   =============================== */
   const handleSaveEdit = async (appointmentId: string) => {
     try {
-      const res = await fetch(
+      const res = await apiFetch(
         `${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/appointment/${appointmentId}`,
         {
           method: "PUT",
@@ -138,30 +160,19 @@ export default function MeusAgendamentos() {
           body: JSON.stringify(editData),
         }
       );
-
       const data = await res.json();
-
       if (!res.ok) {
         alert(data.error || "Erro ao editar agendamento.");
         return;
       }
-
       alert("Agendamento atualizado com sucesso!");
-
       setAppointments((prev) =>
         prev.map((app) =>
           app.id === appointmentId
-            ? {
-                ...app,
-                barber_id: editData.barber_id,
-                service_id: editData.service_id,
-                appointment_date: editData.appointment_date,
-                appointment_time: editData.appointment_time,
-              }
+            ? { ...app, barber_id: editData.barber_id, service_id: editData.service_id, appointment_date: editData.appointment_date, appointment_time: editData.appointment_time }
             : app
         )
       );
-
       setEditingId(null);
     } catch {
       alert("Erro de conexão com o servidor.");
@@ -191,32 +202,39 @@ export default function MeusAgendamentos() {
             <div key={app.id} className="border p-4">
               <p>{app.Service?.name}</p>
               <p>{app.Barber?.name}</p>
-              <p>
-                {app.appointment_date} {app.appointment_time}
-              </p>
+              <p>{app.appointment_date} {app.appointment_time}</p>
 
               {editingId === app.id && (
                 <div className="mt-4 space-y-3">
+
+                  {/* DATA */}
                   <input
                     type="date"
                     value={editData.appointment_date}
                     onChange={(e) =>
-                      setEditData({
-                        ...editData,
+                      setEditData((prev: any) => ({
+                        ...prev,
                         appointment_date: e.target.value,
-                      })
+                        appointment_time: "",
+                      }))
                     }
                     className="w-full p-2 bg-black border text-white"
                   />
 
+                  {/* PROFISSIONAL */}
                   <select
                     value={editData.barber_id}
-                    onChange={(e) =>
-                      setEditData({
-                        ...editData,
-                        barber_id: e.target.value,
-                      })
-                    }
+                    onChange={async (e) => {
+                      const newBarberId = e.target.value;
+                      setEditData((prev: any) => ({
+                        ...prev,
+                        barber_id: newBarberId,
+                        service_id: "",
+                        appointment_time: "",
+                      }));
+                      setAvailableTimes([]);
+                      await loadServicesByBarber(newBarberId);
+                    }}
                     className="w-full p-2 border bg-black text-white"
                   >
                     {barbers.map((barber) => (
@@ -226,14 +244,15 @@ export default function MeusAgendamentos() {
                     ))}
                   </select>
 
-                  {/* ✅ AQUI FOI A CORREÇÃO */}
+                  {/* SERVIÇO */}
                   <select
                     value={editData.service_id}
                     onChange={(e) =>
-                      setEditData({
-                        ...editData,
+                      setEditData((prev: any) => ({
+                        ...prev,
                         service_id: e.target.value,
-                      })
+                        appointment_time: "",
+                      }))
                     }
                     className="w-full p-2 bg-black border text-white"
                   >
@@ -244,21 +263,15 @@ export default function MeusAgendamentos() {
                     ))}
                   </select>
 
+                  {/* HORÁRIOS */}
                   <div className="grid grid-cols-4 gap-2">
                     {availableTimes.map((time) => (
                       <button
                         key={time}
                         onClick={() =>
-                          setEditData({
-                            ...editData,
-                            appointment_time: time,
-                          })
+                          setEditData((prev: any) => ({ ...prev, appointment_time: time }))
                         }
-                        className={`p-2 border ${
-                          editData.appointment_time === time
-                            ? "bg-white text-black"
-                            : ""
-                        }`}
+                        className={`p-2 border ${editData.appointment_time === time ? "bg-white text-black" : ""}`}
                       >
                         {time}
                       </button>

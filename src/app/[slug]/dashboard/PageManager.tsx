@@ -12,15 +12,18 @@ export function PageManager({ slug }: { slug: string }) {
   const [uploadingImages, setUploadingImages] = useState(false);
 
   const [formData, setFormData] = useState({
-    hero_title: "",
-    hero_subtitle: "",
-    about_text: "",
-    whatsapp_url: "",
-    instagram_url: "",
-    email_contato: "",
-    endereco_texto: "",
-    mapa_embed_url: "",
-  });
+  hero_title: "",
+  hero_subtitle: "",
+  about_text: "",
+  whatsapp_url: "",
+  instagram_url: "",
+  email_contato: "",
+  endereco_texto: "",
+  mapa_embed_url: "",
+  theme: "dark",
+  primary_color: "#F59E0B",
+  secondary_color: "#D97706",
+});
 
   const [imagens, setImagens] = useState<{
     logo: File | null;
@@ -52,15 +55,18 @@ export function PageManager({ slug }: { slug: string }) {
         const data = await res.json();
         if (data) {
           setFormData({
-            hero_title: data.hero_title || "",
-            hero_subtitle: data.hero_subtitle || "",
-            about_text: data.about_text || "",
-            whatsapp_url: data.whatsapp_url || "",
-            instagram_url: data.instagram_url || "",
-            email_contato: data.email_contato || "",
-            endereco_texto: data.endereco_texto || "",
-            mapa_embed_url: data.mapa_embed_url || "",
-          });
+  hero_title: data.hero_title || "",
+  hero_subtitle: data.hero_subtitle || "",
+  about_text: data.about_text || "",
+  whatsapp_url: data.whatsapp_url || "",
+  instagram_url: data.instagram_url || "",
+  email_contato: data.email_contato || "",
+  endereco_texto: data.endereco_texto || "",
+  mapa_embed_url: data.mapa_embed_url || "",
+  theme: data.theme || "dark",
+  primary_color: data.primary_color || "#F59E0B",
+  secondary_color: data.secondary_color || "#D97706",
+});
           setPreviews({
             logo: data.logo_url || "",
             banner: data.banner_url || "",
@@ -253,6 +259,59 @@ export function PageManager({ slug }: { slug: string }) {
               }
             />
           </div>
+          {/* APARÊNCIA */}
+<div className="space-y-4">
+  <h4 className="text-[9px] text-amber-500 uppercase font-black tracking-widest">Aparência</h4>
+
+  {/* TEMA */}
+  <div className="space-y-1">
+    <label className="text-[9px] text-zinc-400 uppercase font-black">Tema</label>
+    <div className="grid grid-cols-2 gap-2">
+      {(["dark", "light"] as const).map((t) => (
+        <button
+          key={t}
+          type="button"
+          onClick={() => setFormData({ ...formData, theme: t })}
+          className={`py-2 rounded-lg border text-xs font-bold uppercase transition-all ${
+            formData.theme === t
+              ? "border-amber-500 bg-amber-500/10 text-white"
+              : "border-zinc-800 bg-black text-zinc-500 hover:border-zinc-600"
+          }`}
+        >
+          {t === "dark" ? "🌙 Escuro" : "☀️ Claro"}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  {/* CORES */}
+  <div className="grid grid-cols-2 gap-4">
+    <div className="space-y-1">
+      <label className="text-[9px] text-zinc-400 uppercase font-black">Cor Primária</label>
+      <div className="flex items-center gap-2 bg-black border border-zinc-800 rounded-lg p-2">
+        <input
+          type="color"
+          value={formData.primary_color}
+          onChange={e => setFormData({ ...formData, primary_color: e.target.value })}
+          className="w-8 h-8 rounded cursor-pointer bg-transparent border-0 outline-none"
+        />
+        <span className="text-xs text-zinc-400 font-mono">{formData.primary_color}</span>
+      </div>
+    </div>
+    <div className="space-y-1">
+      <label className="text-[9px] text-zinc-400 uppercase font-black">Cor Secundária</label>
+      <div className="flex items-center gap-2 bg-black border border-zinc-800 rounded-lg p-2">
+        <input
+          type="color"
+          value={formData.secondary_color}
+          onChange={e => setFormData({ ...formData, secondary_color: e.target.value })}
+          className="w-8 h-8 rounded cursor-pointer bg-transparent border-0 outline-none"
+        />
+        <span className="text-xs text-zinc-400 font-mono">{formData.secondary_color}</span>
+      </div>
+    </div>
+  </div>
+</div>
           <button
             type="submit"
             disabled={loading}
