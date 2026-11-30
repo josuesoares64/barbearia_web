@@ -8,60 +8,67 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
 }
 
-/* @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
-} */
+}
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-  scroll-behavior: smooth;
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
 }
 
-/* 1. Remove o marcador padrão (seta/triângulo) em todos os navegadores */
+/* FAQ: remove marcador padrão do navegador */
 .faq-details summary {
-    list-style: none; /* Chrome, Edge, Safari, Opera */
-    padding-right: 40px; /* Garante espaço para o nosso ícone personalizado */
-    position: relative;
-    cursor: pointer;
+  list-style: none;
+  padding-right: 2.5rem;
+  position: relative;
+  cursor: pointer;
 }
 
 .faq-details summary::-webkit-details-marker {
-    display: none; /* Chrome, Edge, Safari */
+  display: none;
 }
 
 .faq-details summary::marker {
-    display: none; /* Firefox */
+  display: none;
 }
 
-/* 2. Adiciona o ícone '+' (Estado Fechado) */
+.faq-details summary:focus-visible {
+  outline: 2px solid #d97706;
+  outline-offset: 4px;
+  border-radius: 0.5rem;
+}
+
+/* Ícone + / - do FAQ */
 .faq-details summary::after {
-    content: '+';
-    position: absolute;
-    top: 50%;
-    right: 15px;
-    transform: translateY(-50%);
-    font-size: 1.5rem;
-    font-weight: bold;
-    color: #cc8400; /* Cor Âmbar/Dourado */
-    transition: transform 0.3s ease;
+  content: "+";
+  position: absolute;
+  top: 50%;
+  right: 0.875rem;
+  transform: translateY(-50%);
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1;
+  color: #d97706;
+  transition: transform 0.2s ease, color 0.2s ease;
 }
 
-/* 3. Altera o ícone para '-' (Estado Aberto) */
-/* Usa o seletor [open] no elemento <details> para mudar o ícone */
 .faq-details[open] summary::after {
-    content: '-';
+  content: "−";
 }
 
-/* Opcional: Efeito visual ao abrir/fechar */
 .faq-details[open] summary {
-    color: #000000; /* Escurece o texto da pergunta quando aberta */
+  color: inherit;
 }
