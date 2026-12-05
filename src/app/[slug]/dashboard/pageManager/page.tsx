@@ -1,12 +1,30 @@
+import type { Metadata } from "next";
 import { PageManager } from "../PageManager";
 
-export default async function pageManager({ params }: { params: Promise<{ slug: string }> }) {
+export const metadata: Metadata = {
+  title: "Página da barbearia",
+};
+
+export default async function GerenciarPaginaPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
   const { slug } = await params;
 
   return (
-    <main className="min-h-screen bg-zinc-950">
-      <div className="p-8 max-w-7xl mx-auto flex flex-col gap-8">
-        <h2 className="text-white text-3xl font-bold text-center">Gerencie o conteúdo da página</h2>
+    <main className="min-h-screen bg-zinc-950 text-zinc-100">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 flex flex-col gap-6 sm:gap-8">
+        <header className="border-b border-zinc-800/80 pb-6">
+          <h1 className="text-2xl sm:text-3xl font-semibold text-zinc-100 tracking-tight">
+            Personalizar página pública
+          </h1>
+          <p className="text-sm text-zinc-400 mt-1">
+            Edite as fotos, textos, contatos, endereço e cores do site que seus
+            clientes veem antes de agendar.
+          </p>
+        </header>
+
         <PageManager slug={slug} />
       </div>
     </main>

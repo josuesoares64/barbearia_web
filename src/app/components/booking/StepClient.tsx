@@ -1,141 +1,198 @@
 "use client";
+
 import React from "react";
 
-const StepClient = ({ booking, setBooking, onNext, onBack, theme }: any) => {
+interface StepClientProps {
+  booking: any;
+  setBooking: React.Dispatch<React.SetStateAction<any>>;
+  onNext: () => void;
+  onBack: () => void;
+  theme: "dark" | "light";
+}
+
+function maskPhone(value: string): string {
+  const digits = value.replace(/\D/g, "").slice(0, 11);
+  if (!digits) return "";
+  if (digits.length <= 2) return `(${digits}`;
+  if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+  if (digits.length <= 10) {
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+  }
+  return `(${digits.slice(0, 2)}) ${digits.slice(2, 3)} ${digits.slice(3, 7)}-${digits.slice(7)}`;
+}
+
+const StepClient = ({
+  booking,
+  setBooking,
+  onNext,
+  onBack,
+  theme,
+}: StepClientProps) => {
   const isDark = theme === "dark";
 
-  const text       = isDark ? "text-white"    : "text-zinc-900";
-  const subText    = isDark ? "text-zinc-500" : "text-zinc-500";
-  const footerText = isDark ? "text-zinc-700" : "text-zinc-400";
-  const inputBg    = isDark ? "bg-zinc-950 border-zinc-900 text-white placeholder:text-zinc-800" : "bg-white border-zinc-300 text-zinc-900 placeholder:text-zinc-400";
-  const disabledBtn = isDark ? "bg-zinc-900 text-zinc-700 opacity-50" : "bg-zinc-200 text-zinc-400 opacity-50";
-  const backBtn    = isDark ? "text-zinc-600 hover:text-zinc-400 border-zinc-900/50" : "text-zinc-400 hover:text-zinc-600 border-zinc-200";
+  const labelText = isDark ? "text-zinc-300" : "text-zinc-700";
+  const subText = isDark ? "text-zinc-400" : "text-zinc-500";
+  const footerText = isDark ? "text-zinc-500" : "text-zinc-500";
+  const inputClass = isDark
+    ? "bg-zinc-950 border-zinc-800 text-zinc-100 placeholder:text-zinc-600 focus:border-amber-500"
+    : "bg-white border-zinc-300 text-zinc-900 placeholder:text-zinc-400 focus:border-amber-500";
+  const disabledBtn = isDark
+    ? "bg-zinc-800 text-zinc-500"
+    : "bg-zinc-200 text-zinc-400";
+  const backBtn = isDark
+    ? "text-zinc-400 hover:text-zinc-100 border-zinc-800 bg-zinc-900/40"
+    : "text-zinc-600 hover:text-zinc-900 border-zinc-200 bg-white";
 
-  const formatName = (str: string) => {
-    if (!str) return "";
-    return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
-  };
+  const phoneDigits = String(booking.phone || "").replace(/\D/g, "");
+  const phoneValido = phoneDigits.length === 10 || phoneDigits.length === 11;
 
-  const maskPhone = (value: string) => {
-    if (!value) return "";
-    value = value.replace(/\D/g, "");
-    value = value.replace(/^(\d{2})(\d)/g, "($1) $2");
-    value = value.replace(/(\d{1})(\d{4})(\d)/, "$1 $2-$3");
-    return value.substring(0, 16);
-  };
+  const canContinue = Boolean(
+    booking.first_name?.trim() &&
+      booking.last_name?.trim() &&
+      phoneValido,
+  );
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setBooking({ ...booking, phone: maskPhone(e.target.value) });
+    const formatted = maskPhone(e.target.value);
+    setBooking((prev: any) => ({ ...prev, phone: formatted }));
   };
 
-  const handleNameChange = (field: string, value: string) => {
-    setBooking({ ...booking, [field]: formatName(value) });
+  const handleNameChange = (
+    field: "first_name" | "last_name",
+    value: string,
+  ) => {
+    setBooking((prev: any) => {
+      const nextFirst = field === "first_name" ? value : prev.first_name || "";
+      const nextLast = field === "last_name" ? value : prev.last_name || "";
+      return {
+        ...prev,
+        [field]: value,
+        name: `${nextFirst.trim()} ${nextLast.trim()}`.trim(),
+      };
+    });
   };
 
-  const canContinue =
-    booking.first_name?.trim() &&
-    booking.last_name?.trim() &&
-    booking.phone?.length >= 14;
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (canContinue) {
+      onNext();
+    }
+  };
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-700">
-      <div className="flex flex-col">
-        <span
-          className="text-[10px] uppercase font-black tracking-[0.4em] mb-2 italic"
-          style={{ color: "var(--color-primary)", opacity: 0.8 }}
-        >
-          Identificação
-        </span>
-        <h2 className={`text-2xl font-black uppercase italic tracking-tighter ${text}`}>
-          Seus <span style={{ color: "var(--color-primary)" }}>Dados</span>
-        </h2>
-      </div>
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <p className={`text-sm ${subText}`}>
+        Informe seu nome e WhatsApp para confirmarmos o horário e você poder
+        consultar depois.
+      </p>
 
-      <div className="space-y-5">
-        {/* NOME */}
-        <div className="space-y-1.5">
-          <label className={`text-[9px] uppercase font-black tracking-widest ml-1 italic ${subText}`}>
-            Nome
-          </label>
-          <input
-            placeholder="Nome"
-            className={`w-full p-4 rounded-none border font-bold italic tracking-widest focus:outline-none transition-all ${inputBg}`}
-            style={{ "--tw-ring-color": "var(--color-primary)" } as React.CSSProperties}
-            onFocus={(e) => (e.target.style.borderColor = "var(--color-primary)")}
-            onBlur={(e) => (e.target.style.borderColor = isDark ? "#18181b" : "#d1d5db")}
-            value={booking.first_name || ""}
-            onChange={(e) => handleNameChange("first_name", e.target.value)}
-          />
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Nome */}
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="client-first-name"
+              className={`text-xs font-medium ${labelText}`}
+            >
+              Nome
+            </label>
+            <input
+              id="client-first-name"
+              type="text"
+              autoComplete="given-name"
+              autoCapitalize="words"
+              placeholder="Seu primeiro nome"
+              className={`w-full px-3.5 py-3 rounded-xl border text-sm focus:outline-none transition-colors ${inputClass}`}
+              value={booking.first_name || ""}
+              onChange={(e) => handleNameChange("first_name", e.target.value)}
+              required
+            />
+          </div>
+
+          {/* Sobrenome */}
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="client-last-name"
+              className={`text-xs font-medium ${labelText}`}
+            >
+              Sobrenome
+            </label>
+            <input
+              id="client-last-name"
+              type="text"
+              autoComplete="family-name"
+              autoCapitalize="words"
+              placeholder="Seu sobrenome"
+              className={`w-full px-3.5 py-3 rounded-xl border text-sm focus:outline-none transition-colors ${inputClass}`}
+              value={booking.last_name || ""}
+              onChange={(e) => handleNameChange("last_name", e.target.value)}
+              required
+            />
+          </div>
         </div>
 
-        {/* SOBRENOME */}
-        <div className="space-y-1.5">
-          <label className={`text-[9px] uppercase font-black tracking-widest ml-1 italic ${subText}`}>
-            Sobrenome
+        {/* Telefone / WhatsApp */}
+        <div className="flex flex-col gap-1.5">
+          <label
+            htmlFor="client-phone"
+            className={`text-xs font-medium ${labelText}`}
+          >
+            WhatsApp ou telefone
           </label>
           <input
-            placeholder="Sobrenome"
-            className={`w-full p-4 rounded-none border font-bold italic tracking-widest focus:outline-none transition-all ${inputBg}`}
-            onFocus={(e) => (e.target.style.borderColor = "var(--color-primary)")}
-            onBlur={(e) => (e.target.style.borderColor = isDark ? "#18181b" : "#d1d5db")}
-            value={booking.last_name || ""}
-            onChange={(e) => handleNameChange("last_name", e.target.value)}
-          />
-        </div>
-
-        {/* TELEFONE */}
-        <div className="space-y-1.5">
-          <label className={`text-[9px] uppercase font-black tracking-widest ml-1 italic ${subText}`}>
-            Telefone
-          </label>
-          <input
+            id="client-phone"
             type="tel"
-            placeholder="(00) 0 0000-0000"
-            className={`w-full p-4 rounded-none border font-mono font-bold tracking-[0.1em] focus:outline-none transition-all ${inputBg}`}
-            style={{ color: "var(--color-primary)" }}
-            onFocus={(e) => (e.target.style.borderColor = "var(--color-primary)")}
-            onBlur={(e) => (e.target.style.borderColor = isDark ? "#18181b" : "#d1d5db")}
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="(00) 9 0000-0000"
+            className={`w-full px-3.5 py-3 rounded-xl border font-mono text-sm tabular-nums focus:outline-none transition-colors ${inputClass}`}
             value={booking.phone || ""}
             onChange={handlePhoneChange}
+            required
           />
+          {booking.phone && !phoneValido && (
+            <p className={`text-xs ${subText}`}>
+              Digite o DDD + número completo (10 ou 11 dígitos).
+            </p>
+          )}
         </div>
       </div>
 
-      <div className="flex flex-col gap-4 pt-6">
+      {/* Ações */}
+      <div className="flex flex-col-reverse sm:flex-row gap-3 pt-4">
         <button
+          type="button"
+          onClick={onBack}
+          className={`sm:w-1/3 py-3.5 px-4 rounded-xl text-sm font-medium border transition-colors ${backBtn}`}
+        >
+          ← Voltar
+        </button>
+
+        <button
+          type="submit"
           disabled={!canContinue}
-          onClick={onNext}
-          className={`w-full py-5 font-black uppercase italic tracking-[0.3em] transition-all relative overflow-hidden group ${
-            !canContinue ? `cursor-not-allowed ${disabledBtn}` : ""
+          className={`sm:flex-1 py-3.5 px-6 rounded-xl text-sm font-semibold transition-opacity active:scale-[0.99] ${
+            !canContinue
+              ? `cursor-not-allowed ${disabledBtn}`
+              : "hover:opacity-90 cursor-pointer"
           }`}
           style={
             canContinue
               ? {
-                  background: "var(--color-primary)",
-                  color: isDark ? "#000" : "#fff",
-                  boxShadow: "0 8px 20px color-mix(in srgb, var(--color-primary) 15%, transparent)",
+                  backgroundColor: "var(--color-primary, #F59E0B)",
+                  color: "#09090b",
                 }
-              : {}
+              : undefined
           }
         >
-          <span className="relative z-10">
-            {canContinue ? "Revisar Reserva →" : "Preencha os dados"}
-          </span>
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
-        </button>
-
-        <button
-          onClick={onBack}
-          className={`w-full py-4 text-[10px] font-black uppercase tracking-[0.4em] transition-colors italic border-t mt-2 ${backBtn}`}
-        >
-          ← Voltar para Horário
+          {canContinue ? "Revisar agendamento →" : "Preencha seus dados"}
         </button>
       </div>
 
-      <p className={`text-center text-[8px] uppercase font-bold tracking-[0.2em] ${footerText}`}>
-        Dados protegidos pela política de privacidade do estabelecimento.
+      <p className={`text-center text-xs leading-relaxed ${footerText}`}>
+        Usaremos esses dados apenas para identificar seu horário na barbearia.
       </p>
-    </div>
+    </form>
   );
 };
 

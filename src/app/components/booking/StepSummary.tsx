@@ -1,64 +1,79 @@
 "use client";
+
 import React from "react";
 
-const StepSummary = ({ booking, onBack, onConfirm, theme }: any) => {
+interface StepSummaryProps {
+  booking: any;
+  onBack: () => void;
+  onConfirm: () => void;
+  theme: "dark" | "light";
+}
+
+const DIAS_SEMANA = [
+  "Domingo",
+  "Segunda-feira",
+  "Terça-feira",
+  "Quarta-feira",
+  "Quinta-feira",
+  "Sexta-feira",
+  "Sábado",
+];
+
+function formatDateComDia(dateStr?: string): string {
+  if (!dateStr || !/^\d{4}-\d{2}-\d{2}/.test(dateStr)) return "—";
+  const [year, month, day] = dateStr.slice(0, 10).split("-").map(Number);
+  const weekday = new Date(year, month - 1, day, 12, 0, 0).getDay();
+  return `${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}/${year} (${DIAS_SEMANA[weekday]})`;
+}
+
+const StepSummary = ({
+  booking,
+  onBack,
+  onConfirm,
+  theme,
+}: StepSummaryProps) => {
   const isDark = theme === "dark";
 
-  const text       = isDark ? "text-zinc-100"  : "text-zinc-900";
-  const subText    = isDark ? "text-zinc-500"  : "text-zinc-500";
-  const cardBg     = isDark ? "bg-zinc-950 border-zinc-900" : "bg-white border-zinc-200";
-  const divider    = isDark ? "border-zinc-900" : "border-zinc-200";
-  const footerText = isDark ? "text-zinc-800"  : "text-zinc-400";
-  const backBtn    = isDark ? "text-zinc-600 hover:text-zinc-400 border-zinc-900/50" : "text-zinc-400 hover:text-zinc-600 border-zinc-200";
-  const phoneText  = isDark ? "text-zinc-500"  : "text-zinc-400";
+  const text = isDark ? "text-zinc-100" : "text-zinc-900";
+  const subText = isDark ? "text-zinc-400" : "text-zinc-500";
+  const cardBg = isDark
+    ? "bg-zinc-900/60 border-zinc-800/90"
+    : "bg-zinc-50 border-zinc-200";
+  const divider = isDark ? "border-zinc-800/80" : "border-zinc-200";
+  const backBtn = isDark
+    ? "text-zinc-400 hover:text-zinc-100 border-zinc-800 bg-zinc-900/40"
+    : "text-zinc-600 hover:text-zinc-900 border-zinc-200 bg-white";
 
-  const formatDate = (dateStr: string) => {
-    if (!dateStr) return "";
-    const [year, month, day] = dateStr.split("-");
-    return `${day}/${month}/${year}`;
-  };
+  const nomeCompleto =
+    `${booking.first_name || ""} ${booking.last_name || ""}`.trim() ||
+    booking.name ||
+    "Não informado";
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-700">
-      <div className="flex flex-col text-center">
-        <span
-          className="text-[10px] uppercase font-black tracking-[0.4em] mb-2 italic"
-          style={{ color: "var(--color-primary)", opacity: 0.8 }}
-        >
-          Final Review
-        </span>
-        <h2 className={`text-2xl font-black uppercase italic tracking-tighter ${text}`}>
-          Resumo do{" "}
-          <span style={{ color: "var(--color-primary)" }}>Agendamento</span>
-        </h2>
-      </div>
+    <div className="space-y-6">
+      <p className={`text-sm ${subText}`}>
+        Confira se está tudo certo com o seu horário antes de confirmar.
+      </p>
 
       {/* Card de resumo */}
-      <div className={`border relative overflow-hidden ${cardBg}`}>
-        {/* Detalhe lateral */}
-        <div
-          className="absolute left-0 top-0 h-full w-1"
-          style={{ background: "var(--color-primary)" }}
-        />
-
-        <div className="p-6 space-y-5">
+      <div className={`border rounded-2xl overflow-hidden ${cardBg}`}>
+        <div className={`divide-y ${divider}`}>
           {/* Profissional + Serviço */}
-          <div className={`grid grid-cols-2 gap-4 border-b pb-5 ${divider}`}>
+          <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <p className={`text-[9px] uppercase font-black tracking-widest mb-1 italic ${subText}`}>
+              <p className={`text-xs font-medium mb-1 ${subText}`}>
                 Profissional
               </p>
-              <p className={`text-sm font-bold uppercase italic tracking-wider ${text}`}>
+              <p className={`text-base font-semibold ${text}`}>
                 {booking.barber_name || "Não selecionado"}
               </p>
             </div>
-            <div className="text-right">
-              <p className={`text-[9px] uppercase font-black tracking-widest mb-1 italic ${subText}`}>
-                Serviço
-              </p>
+
+            <div className="sm:text-right">
+              <p className={`text-xs font-medium mb-1 ${subText}`}>Serviço</p>
               <p
-                className="text-sm font-bold uppercase italic tracking-wider"
-                style={{ color: "var(--color-primary)" }}
+                className="text-base font-semibold"
+                style={{ color: "var(--color-primary, #F59E0B)" }}
               >
                 {booking.service_name || "Não selecionado"}
               </p>
@@ -66,73 +81,62 @@ const StepSummary = ({ booking, onBack, onConfirm, theme }: any) => {
           </div>
 
           {/* Data + Horário */}
-          <div className={`grid grid-cols-2 gap-4 border-b pb-5 ${divider}`}>
+          <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <p className={`text-[9px] uppercase font-black tracking-widest mb-1 italic ${subText}`}>
-                Data
-              </p>
-              <p className={`text-sm font-bold uppercase tracking-widest ${text}`}>
-                {formatDate(booking.date)}
+              <p className={`text-xs font-medium mb-1 ${subText}`}>Data</p>
+              <p className={`text-sm sm:text-base font-semibold tabular-nums ${text}`}>
+                {formatDateComDia(booking.date)}
               </p>
             </div>
-            <div className="text-right">
-              <p className={`text-[9px] uppercase font-black tracking-widest mb-1 italic ${subText}`}>
-                Horário
-              </p>
+
+            <div className="sm:text-right">
+              <p className={`text-xs font-medium mb-1 ${subText}`}>Horário</p>
               <p
-                className="text-sm font-mono font-bold"
-                style={{ color: "var(--color-primary)" }}
+                className="text-lg font-mono font-semibold tabular-nums"
+                style={{ color: "var(--color-primary, #F59E0B)" }}
               >
-                {booking.time}
+                {booking.time ? booking.time.slice(0, 5) : "—"}
               </p>
             </div>
           </div>
 
           {/* Cliente */}
-          <div className="pt-2">
-            <p className={`text-[9px] uppercase font-black tracking-widest mb-1 italic ${subText}`}>
-              Cliente &amp; Contato
+          <div className="p-5">
+            <p className={`text-xs font-medium mb-1 ${subText}`}>
+              Seus dados para contato
             </p>
-            <p className={`text-sm font-bold uppercase tracking-widest ${text}`}>
-              {`${booking.first_name || ""} ${booking.last_name || ""}`.trim() || "Não informado"}
-            </p>
-            <p className={`text-[11px] font-mono mt-1 ${phoneText}`}>
-              {booking.phone}
-            </p>
+            <p className={`text-base font-semibold ${text}`}>{nomeCompleto}</p>
+            {booking.phone && (
+              <p className={`text-sm font-mono tabular-nums mt-0.5 ${subText}`}>
+                {booking.phone}
+              </p>
+            )}
           </div>
         </div>
-
-        {/* Marca d'água decorativa */}
-        <div className="absolute -right-4 -bottom-4 opacity-[0.03] pointer-events-none transform rotate-12">
-          <span className="text-6xl font-black italic uppercase">Scheduly</span>
-        </div>
       </div>
 
-      <div className="flex flex-col gap-4 pt-4">
+      {/* Ações */}
+      <div className="flex flex-col-reverse sm:flex-row gap-3 pt-2">
         <button
+          type="button"
+          onClick={onBack}
+          className={`sm:w-1/3 py-3.5 px-4 rounded-xl text-sm font-medium border transition-colors ${backBtn}`}
+        >
+          ← Voltar
+        </button>
+
+        <button
+          type="button"
           onClick={onConfirm}
-          className="w-full py-5 font-black uppercase italic tracking-[0.3em] transition-all relative overflow-hidden group active:scale-[0.98]"
+          className="sm:flex-1 py-3.5 px-6 rounded-xl text-sm font-semibold transition-opacity hover:opacity-90 active:scale-[0.99] cursor-pointer"
           style={{
-            background: "var(--color-primary)",
-            color: isDark ? "#000" : "#fff",
-            boxShadow: "0 8px 20px color-mix(in srgb, var(--color-primary) 15%, transparent)",
+            backgroundColor: "var(--color-primary, #F59E0B)",
+            color: "#09090b",
           }}
         >
-          <span className="relative z-10">Confirmar Agendamento</span>
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
-        </button>
-
-        <button
-          onClick={onBack}
-          className={`w-full py-4 text-[10px] font-black uppercase tracking-[0.4em] transition-colors italic border-t mt-2 ${backBtn}`}
-        >
-          ← Alterar Meus Dados
+          Confirmar agendamento
         </button>
       </div>
-
-      <p className={`text-center text-[8px] uppercase font-bold tracking-[0.3em] ${footerText}`}>
-        Confirme os detalhes acima antes de finalizar sua reserva.
-      </p>
     </div>
   );
 };

@@ -1,5 +1,29 @@
 "use client";
+
 import React from "react";
+
+interface Professional {
+  id: string | number;
+  username?: string;
+  name?: string;
+  role?: string;
+}
+
+interface StepProfessionalProps {
+  professionals: Professional[];
+  booking: any;
+  setBooking: React.Dispatch<React.SetStateAction<any>>;
+  onNext: () => void;
+  onBack: () => void;
+  theme: "dark" | "light";
+}
+
+function obterIniciais(nome: string): string {
+  const partes = nome.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return "B";
+  if (partes.length === 1) return partes[0].charAt(0).toUpperCase();
+  return `${partes[0].charAt(0)}${partes[partes.length - 1].charAt(0)}`.toUpperCase();
+}
 
 export default function StepProfessional({
   professionals,
@@ -8,141 +32,175 @@ export default function StepProfessional({
   onNext,
   onBack,
   theme,
-}: any) {
+}: StepProfessionalProps) {
   const isDark = theme === "dark";
 
-  const text       = isDark ? "text-white"    : "text-zinc-900";
-  const subText    = isDark ? "text-zinc-500" : "text-zinc-500";
-  const cardBg     = isDark ? "bg-zinc-950"   : "bg-white";
-  const borderCard = isDark ? "border-zinc-900" : "border-zinc-200";
-  const hoverBorder = isDark ? "hover:border-zinc-700" : "hover:border-zinc-400";
-  const disabledBtn = isDark ? "bg-zinc-900 text-zinc-700" : "bg-zinc-200 text-zinc-400";
-  const backBtn    = isDark ? "text-zinc-600 hover:text-zinc-400 border-zinc-900/50" : "text-zinc-400 hover:text-zinc-600 border-zinc-200";
+  const text = isDark ? "text-zinc-100" : "text-zinc-900";
+  const subText = isDark ? "text-zinc-400" : "text-zinc-500";
+  const cardBg = isDark ? "bg-zinc-900/60" : "bg-zinc-50";
+  const borderCard = isDark ? "border-zinc-800/90" : "border-zinc-200";
+  const hoverCard = isDark ? "hover:border-zinc-700" : "hover:border-zinc-400";
+  const avatarIdle = isDark
+    ? "bg-zinc-800 text-zinc-200"
+    : "bg-zinc-200 text-zinc-700";
+  const disabledBtn = isDark
+    ? "bg-zinc-800 text-zinc-500"
+    : "bg-zinc-200 text-zinc-400";
+  const backBtn = isDark
+    ? "text-zinc-400 hover:text-zinc-100 border-zinc-800 bg-zinc-900/40"
+    : "text-zinc-600 hover:text-zinc-900 border-zinc-200 bg-white";
 
-  const handleSelectProfessional = (p: any) => {
+  const listaProfissionais = Array.isArray(professionals) ? professionals : [];
+  const temProfissional =
+    booking.barber_id !== null &&
+    booking.barber_id !== undefined &&
+    booking.barber_id !== "";
+
+  const handleSelectProfessional = (p: Professional) => {
+    const displayName = p.username || p.name || "Profissional";
+    const mesmoSelecionado =
+      temProfissional && String(booking.barber_id) === String(p.id);
+
     setBooking((prev: any) => ({
       ...prev,
       barber_id: p.id,
-      barber_name: p.username || p.name,
-      service_id: null,
-      service_name: "",
+      barber_name: displayName,
+      service_id: mesmoSelecionado ? prev.service_id : null,
+      service_name: mesmoSelecionado ? prev.service_name : "",
+      time: mesmoSelecionado ? prev.time : "",
     }));
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-700">
-      <div className="flex flex-col">
-        <span
-          className="text-[10px] uppercase font-black tracking-[0.4em] mb-2 italic"
-          style={{ color: "var(--color-primary)", opacity: 0.8 }}
+    <div className="space-y-6">
+      <p className={`text-sm ${subText}`}>
+        Selecione com qual profissional você deseja cortar ou fazer a barba.
+      </p>
+
+      {listaProfissionais.length === 0 ? (
+        <div
+          className={`rounded-2xl border p-8 text-center ${cardBg} ${borderCard}`}
         >
-          The Specialists
-        </span>
-        <h2 className={`text-2xl font-black uppercase italic tracking-tighter ${text}`}>
-          Escolha o{" "}
-          <span style={{ color: "var(--color-primary)" }}>Profissional</span>
-        </h2>
-      </div>
+          <p className={`text-sm font-medium ${text}`}>
+            Nenhum profissional disponível no momento
+          </p>
+          <p className={`text-xs mt-1 ${subText}`}>
+            Volte e tente novamente em instantes ou entre em contato com a
+            barbearia.
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-3">
+          {listaProfissionais.map((p) => {
+            const isSelected =
+              temProfissional && String(booking.barber_id) === String(p.id);
+            const displayName = p.username || p.name || "Profissional";
+            const isDono = p.role?.toLowerCase() === "dono";
 
-      <div className="grid gap-4">
-        {professionals.map((p: any) => {
-          const isSelected = booking.barber_id === p.id;
-          const displayName = p.username || p.name;
-
-          return (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => handleSelectProfessional(p)}
-              className={`relative p-6 text-left transition-all duration-500 group overflow-hidden border ${cardBg} ${
-                isSelected ? "" : `${borderCard} ${hoverBorder}`
-              }`}
-              style={
-                isSelected
-                  ? {
-                      borderColor: "var(--color-primary)",
-                      background: isDark
-                        ? "color-mix(in srgb, var(--color-primary) 5%, #09090b)"
-                        : "color-mix(in srgb, var(--color-primary) 5%, #fff)",
-                      boxShadow: "0 0 20px color-mix(in srgb, var(--color-primary) 10%, transparent)",
-                    }
-                  : {}
-              }
-            >
-              {/* Indicador lateral */}
-              <div
-                className={`absolute left-0 top-0 h-full w-1 transition-transform duration-500 ${
-                  isSelected ? "scale-y-100" : "scale-y-0"
+            return (
+              <button
+                key={String(p.id)}
+                type="button"
+                onClick={() => handleSelectProfessional(p)}
+                aria-pressed={isSelected}
+                className={`w-full p-4 rounded-2xl text-left border transition-colors flex items-center justify-between gap-4 cursor-pointer ${
+                  isSelected ? "" : `${cardBg} ${borderCard} ${hoverCard}`
                 }`}
-                style={{ background: "var(--color-primary)" }}
-              />
-
-              <div className="flex items-center justify-between relative z-10">
-                <div className="flex flex-col">
-                  <p
-                    className={`font-black uppercase italic tracking-widest text-lg transition-colors ${
-                      isSelected ? "" : text
+                style={
+                  isSelected
+                    ? {
+                        borderColor: "var(--color-primary, #F59E0B)",
+                        backgroundColor:
+                          "color-mix(in srgb, var(--color-primary, #F59E0B) 12%, transparent)",
+                      }
+                    : undefined
+                }
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div
+                    className={`w-11 h-11 rounded-full flex items-center justify-center text-sm font-semibold shrink-0 ${
+                      isSelected ? "" : avatarIdle
                     }`}
-                    style={isSelected ? { color: "var(--color-primary)" } : {}}
+                    style={
+                      isSelected
+                        ? {
+                            backgroundColor: "var(--color-primary, #F59E0B)",
+                            color: "#09090b",
+                          }
+                        : undefined
+                    }
                   >
-                    {displayName}
-                  </p>
-                  <p className={`text-[10px] uppercase font-bold tracking-[0.2em] mt-1 ${subText}`}>
-                    {p.role === "dono"
-                      ? "👑 Master / Owner"
-                      : "✂️ Elite Professional"}
-                  </p>
+                    {obterIniciais(displayName)}
+                  </div>
+
+                  <div className="min-w-0">
+                    <p
+                      className={`text-base font-semibold truncate ${
+                        isSelected ? "" : text
+                      }`}
+                      style={
+                        isSelected
+                          ? { color: "var(--color-primary, #F59E0B)" }
+                          : undefined
+                      }
+                    >
+                      {displayName}
+                    </p>
+                    <p className={`text-xs mt-0.5 ${subText}`}>
+                      {isDono ? "Proprietário · Barbeiro" : "Barbeiro"}
+                    </p>
+                  </div>
                 </div>
 
-                {/* Badge de status */}
-                <div
-                  className={`h-2 w-2 rounded-full transition-all ${
-                    isSelected ? "animate-pulse" : isDark ? "bg-zinc-800" : "bg-zinc-300"
+                <span
+                  className={`text-xs font-semibold shrink-0 ${
+                    isSelected ? "" : subText
                   }`}
-                  style={isSelected ? { background: "var(--color-primary)" } : {}}
-                />
-              </div>
+                  style={
+                    isSelected
+                      ? { color: "var(--color-primary, #F59E0B)" }
+                      : undefined
+                  }
+                >
+                  {isSelected ? "Selecionado ✓" : "Escolher"}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
-              {/* Brilho no hover */}
-              <div
-                className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000"
-                style={{
-                  background:
-                    "linear-gradient(to right, transparent, color-mix(in srgb, var(--color-primary) 5%, transparent), transparent)",
-                }}
-              />
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="flex flex-col gap-4 pt-8">
+      {/* Ações */}
+      <div className="flex flex-col-reverse sm:flex-row gap-3 pt-4">
         <button
-          onClick={onNext}
-          disabled={!booking.barber_id}
-          className={`w-full py-5 font-black uppercase italic tracking-[0.3em] transition-all relative overflow-hidden group ${
-            !booking.barber_id ? `cursor-not-allowed ${disabledBtn}` : ""
-          }`}
-          style={
-            booking.barber_id
-              ? {
-                  background: "var(--color-primary)",
-                  color: isDark ? "#000" : "#fff",
-                }
-              : {}
-          }
+          type="button"
+          onClick={onBack}
+          className={`sm:w-1/3 py-3.5 px-4 rounded-xl text-sm font-medium border transition-colors ${backBtn}`}
         >
-          <span className="relative z-10">
-            {booking.barber_id ? "Continuar Reserva" : "Selecione um Profissional"}
-          </span>
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
+          ← Voltar
         </button>
 
         <button
-          onClick={onBack}
-          className={`w-full py-4 text-[10px] font-black uppercase tracking-[0.4em] transition-colors italic border-t mt-2 ${backBtn}`}
+          type="button"
+          onClick={onNext}
+          disabled={!temProfissional}
+          className={`sm:flex-1 py-3.5 px-6 rounded-xl text-sm font-semibold transition-opacity active:scale-[0.99] ${
+            !temProfissional
+              ? `cursor-not-allowed ${disabledBtn}`
+              : "hover:opacity-90 cursor-pointer"
+          }`}
+          style={
+            temProfissional
+              ? {
+                  backgroundColor: "var(--color-primary, #F59E0B)",
+                  color: "#09090b",
+                }
+              : undefined
+          }
         >
-          ← Voltar para Data
+          {temProfissional
+            ? "Continuar →"
+            : "Selecione um profissional para continuar"}
         </button>
       </div>
     </div>

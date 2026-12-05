@@ -1,5 +1,13 @@
 "use client";
-import React, { useState, useEffect } from "react";
+
+import React, { useState, useEffect, useCallback } from "react";
+
+interface ServiceItem {
+  id: string | number;
+  name: string;
+  price: string | number;
+  duration_minutes?: number;
+}
 
 interface StepServiceProps {
   booking: any;
@@ -10,171 +18,242 @@ interface StepServiceProps {
   theme: "dark" | "light";
 }
 
-export default function StepService({ booking, setBooking, onNext, onBack, slug, theme }: StepServiceProps) {
-  const [filteredServices, setFilteredServices] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+function formatarMoeda(valor: string | number): string {
+  const num = Number(String(valor ?? 0).replace(",", "."));
+  if (!Number.isFinite(num)) return "R$ 0,00";
+  return num.toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  });
+}
+
+export default function StepService({
+  booking,
+  setBooking,
+  onNext,
+  onBack,
+  slug,
+  theme,
+}: StepServiceProps) {
+  const [filteredServices, setFilteredServices] = useState<ServiceItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [erro, setErro] = useState(false);
 
   const isDark = theme === "dark";
 
-  const text        = isDark ? "text-white"     : "text-zinc-900";
-  const subText     = isDark ? "text-zinc-600"  : "text-zinc-500";
-  const cardBg      = isDark ? "bg-zinc-950"    : "bg-white";
-  const borderCard  = isDark ? "border-zinc-900": "border-zinc-200";
-  const hoverBorder = isDark ? "hover:border-zinc-700" : "hover:border-zinc-400";
-  const disabledBtn = isDark ? "bg-zinc-900 text-zinc-700" : "bg-zinc-200 text-zinc-400";
-  const backBtn     = isDark ? "text-zinc-600 hover:text-zinc-400 border-zinc-900/50" : "text-zinc-400 hover:text-zinc-600 border-zinc-200";
-  const priceText   = isDark ? "text-zinc-400"  : "text-zinc-500";
+  const text = isDark ? "text-zinc-100" : "text-zinc-900";
+  const subText = isDark ? "text-zinc-400" : "text-zinc-500";
+  const cardBg = isDark ? "bg-zinc-900/60" : "bg-zinc-50";
+  const borderCard = isDark ? "border-zinc-800/90" : "border-zinc-200";
+  const hoverCard = isDark ? "hover:border-zinc-700" : "hover:border-zinc-400";
+  const disabledBtn = isDark
+    ? "bg-zinc-800 text-zinc-500"
+    : "bg-zinc-200 text-zinc-400";
+  const backBtn = isDark
+    ? "text-zinc-400 hover:text-zinc-100 border-zinc-800 bg-zinc-900/40"
+    : "text-zinc-600 hover:text-zinc-900 border-zinc-200 bg-white";
 
-  useEffect(() => {
-    if (!booking.barber_id || !slug) return;
+  const fetchProfessionalServices = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!booking.barber_id || !slug) {
+        setLoading(false);
+        return;
+      }
 
-    const fetchProfessionalServices = async () => {
       setLoading(true);
+      setErro(false);
       try {
         const url = `${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/barberservices/barbers/${booking.barber_id}/services`;
-        const response = await fetch(url);
-        const data = await response.json();
+        const response = await fetch(url, { signal });
+        if (!response.ok) throw new Error("Falha ao consultar serviços.");
 
-        if (response.ok && Array.isArray(data)) {
-          const professionalServices = data.map((item: any) => item.service).filter(Boolean);
+        const data = await response.json();
+        if (Array.isArray(data)) {
+          const professionalServices = data
+            .map((item: any) => item.service)
+            .filter(Boolean);
           setFilteredServices(professionalServices);
+        } else {
+          setFilteredServices([]);
         }
-      } catch (error) {
+      } catch (error: unknown) {
+        if (error instanceof Error && error.name === "AbortError") return;
         console.error("Erro fetch serviços:", error);
+        setErro(true);
+        setFilteredServices([]);
       } finally {
         setLoading(false);
       }
-    };
+    },
+    [booking.barber_id, slug],
+  );
 
-    fetchProfessionalServices();
-  }, [booking.barber_id, slug]);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchProfessionalServices(controller.signal);
+    return () => controller.abort();
+  }, [fetchProfessionalServices]);
+
+  const temServico =
+    booking.service_id !== null &&
+    booking.service_id !== undefined &&
+    booking.service_id !== "";
+
+  const handleSelectService = (s: ServiceItem) => {
+    const mesmoServico =
+      temServico && String(booking.service_id) === String(s.id);
+
+    setBooking((prev: any) => ({
+      ...prev,
+      service_id: s.id,
+      service_name: s.name,
+      time: mesmoServico ? prev.time : "",
+    }));
+  };
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-700">
-      <div className="flex flex-col">
-        <span
-          className="text-[10px] uppercase font-black tracking-[0.4em] mb-2 italic"
-          style={{ color: "var(--color-primary)", opacity: 0.8 }}
-        >
-          Service Menu
-        </span>
-        <h2 className={`text-2xl font-black uppercase italic tracking-tighter ${text}`}>
-          O que vamos <span style={{ color: "var(--color-primary)" }}>Fazer?</span>
-        </h2>
-      </div>
+    <div className="space-y-6">
+      <p className={`text-sm ${subText}`}>
+        {booking.barber_name
+          ? `Serviços realizados por ${booking.barber_name}.`
+          : "Escolha o atendimento que você deseja fazer."}
+      </p>
 
       {loading ? (
-        <div className="py-20 flex flex-col items-center justify-center gap-4">
-          <div className="w-8 h-[1px] bg-zinc-800 relative overflow-hidden">
+        <div className="space-y-3">
+          {[1, 2, 3].map((i) => (
             <div
-              className="absolute inset-0 translate-x-[-100%] animate-[shimmer_2s_infinite]"
-              style={{ background: "var(--color-primary)" }}
+              key={i}
+              className={`h-20 rounded-2xl border animate-pulse ${cardBg} ${borderCard}`}
             />
-          </div>
-          <p className={`text-[9px] uppercase tracking-[0.5em] font-bold italic ${subText}`}>
-            Consultando Serviços
+          ))}
+        </div>
+      ) : erro ? (
+        <div
+          className={`rounded-2xl border p-8 text-center space-y-3 ${cardBg} ${borderCard}`}
+        >
+          <p className={`text-sm font-medium ${text}`}>
+            Não foi possível carregar os serviços agora
+          </p>
+          <button
+            type="button"
+            onClick={() => fetchProfessionalServices()}
+            className="text-xs font-semibold underline underline-offset-4"
+            style={{ color: "var(--color-primary, #F59E0B)" }}
+          >
+            Tentar novamente
+          </button>
+        </div>
+      ) : filteredServices.length === 0 ? (
+        <div
+          className={`rounded-2xl border p-8 text-center space-y-2 ${cardBg} ${borderCard}`}
+        >
+          <p className={`text-sm font-medium ${text}`}>
+            Este profissional não possui serviços disponíveis
+          </p>
+          <p className={`text-xs ${subText}`}>
+            Volte para a etapa anterior e escolha outro profissional.
           </p>
         </div>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid gap-3">
           {filteredServices.map((s) => {
-            const isSelected = booking.service_id === s.id;
+            const isSelected =
+              temServico && String(booking.service_id) === String(s.id);
+
             return (
               <button
-                key={s.id}
-                onClick={() =>
-                  setBooking((prev: any) => ({ ...prev, service_id: s.id, service_name: s.name }))
-                }
-                className={`group relative p-6 text-left transition-all duration-500 border overflow-hidden ${cardBg} ${
-                  isSelected ? "" : `${borderCard} ${hoverBorder}`
+                key={String(s.id)}
+                type="button"
+                onClick={() => handleSelectService(s)}
+                aria-pressed={isSelected}
+                className={`w-full p-4 rounded-2xl text-left border transition-colors flex items-center justify-between gap-4 cursor-pointer ${
+                  isSelected ? "" : `${cardBg} ${borderCard} ${hoverCard}`
                 }`}
                 style={
                   isSelected
                     ? {
-                        borderColor: "var(--color-primary)",
-                        background: isDark
-                          ? "color-mix(in srgb, var(--color-primary) 5%, #09090b)"
-                          : "color-mix(in srgb, var(--color-primary) 5%, #fff)",
-                        boxShadow: "0 0 25px color-mix(in srgb, var(--color-primary) 8%, transparent)",
+                        borderColor: "var(--color-primary, #F59E0B)",
+                        backgroundColor:
+                          "color-mix(in srgb, var(--color-primary, #F59E0B) 12%, transparent)",
                       }
-                    : {}
+                    : undefined
                 }
               >
-                {/* Indicador lateral */}
-                <div
-                  className={`absolute left-0 top-0 h-full w-1 transition-transform duration-500 ${
-                    isSelected ? "scale-y-100" : "scale-y-0"
-                  }`}
-                  style={{ background: "var(--color-primary)" }}
-                />
-
-                <div className="flex justify-between items-center relative z-10">
-                  <div className="flex flex-col">
-                    <span
-                      className={`text-lg font-black uppercase italic tracking-widest transition-colors ${
-                        isSelected ? "" : text
-                      }`}
-                      style={isSelected ? { color: "var(--color-primary)" } : {}}
-                    >
-                      {s.name}
-                    </span>
-                    <span className={`text-[10px] uppercase font-bold tracking-[0.2em] mt-1 ${subText}`}>
-                      Tempo estimado: {s.duration_minutes || "30"} min
-                    </span>
-                  </div>
-
-                  <div className="flex flex-col items-end">
-                    <span
-                      className={`text-sm font-mono font-bold ${
-                        isSelected ? text : priceText
-                      }`}
-                    >
-                      R$ {s.price}
-                    </span>
-                  </div>
+                <div className="min-w-0">
+                  <p
+                    className={`text-base font-semibold truncate ${
+                      isSelected ? "" : text
+                    }`}
+                    style={
+                      isSelected
+                        ? { color: "var(--color-primary, #F59E0B)" }
+                        : undefined
+                    }
+                  >
+                    {s.name}
+                  </p>
+                  <p className={`text-xs mt-0.5 tabular-nums ${subText}`}>
+                    Duração aproximada: {s.duration_minutes || 30} min
+                  </p>
                 </div>
 
-                {/* Brilho no hover */}
-                <div
-                  className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000"
-                  style={{
-                    background:
-                      "linear-gradient(to right, transparent, color-mix(in srgb, var(--color-primary) 4%, transparent), transparent)",
-                  }}
-                />
+                <div className="text-right shrink-0">
+                  <p
+                    className={`text-base font-semibold font-mono tabular-nums ${
+                      isSelected ? text : text
+                    }`}
+                  >
+                    {formatarMoeda(s.price)}
+                  </p>
+                  <p
+                    className={`text-xs font-medium mt-0.5 ${
+                      isSelected ? "" : subText
+                    }`}
+                    style={
+                      isSelected
+                        ? { color: "var(--color-primary, #F59E0B)" }
+                        : undefined
+                    }
+                  >
+                    {isSelected ? "Selecionado ✓" : "Escolher"}
+                  </p>
+                </div>
               </button>
             );
           })}
         </div>
       )}
 
-      <div className="flex flex-col gap-4 pt-10">
+      {/* Ações */}
+      <div className="flex flex-col-reverse sm:flex-row gap-3 pt-4">
         <button
-          disabled={!booking.service_id}
-          onClick={onNext}
-          className={`w-full py-5 font-black uppercase italic tracking-[0.3em] transition-all relative overflow-hidden group ${
-            !booking.service_id ? `cursor-not-allowed ${disabledBtn}` : ""
-          }`}
-          style={
-            booking.service_id
-              ? {
-                  background: "var(--color-primary)",
-                  color: isDark ? "#000" : "#fff",
-                }
-              : {}
-          }
+          type="button"
+          onClick={onBack}
+          className={`sm:w-1/3 py-3.5 px-4 rounded-xl text-sm font-medium border transition-colors ${backBtn}`}
         >
-          <span className="relative z-10">
-            {booking.service_id ? "Confirmar Serviço" : "Selecione uma opção"}
-          </span>
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
+          ← Voltar
         </button>
 
         <button
-          onClick={onBack}
-          className={`w-full py-4 text-[10px] font-black uppercase tracking-[0.4em] transition-colors italic border-t mt-2 ${backBtn}`}
+          type="button"
+          disabled={!temServico}
+          onClick={onNext}
+          className={`sm:flex-1 py-3.5 px-6 rounded-xl text-sm font-semibold transition-opacity active:scale-[0.99] ${
+            !temServico
+              ? `cursor-not-allowed ${disabledBtn}`
+              : "hover:opacity-90 cursor-pointer"
+          }`}
+          style={
+            temServico
+              ? {
+                  backgroundColor: "var(--color-primary, #F59E0B)",
+                  color: "#09090b",
+                }
+              : undefined
+          }
         >
-          ← Alterar Profissional
+          {temServico ? "Continuar →" : "Selecione um serviço para continuar"}
         </button>
       </div>
     </div>

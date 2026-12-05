@@ -1,8 +1,9 @@
 "use client";
+
 import { useState, useEffect, useRef } from "react";
 
 interface Suggestion {
-  place_id: string;
+  place_id: string | number;
   display_name: string;
   lat: string;
   lon: string;
@@ -13,92 +14,158 @@ interface Props {
   onChange: (endereco: string, embedUrl: string) => void;
 }
 
+function extrairNumeroInicial(endereco: string): string {
+  const partes = endereco
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const ultima = partes[partes.length - 1] ?? "";
+  if (/^(\d+[A-Za-z]?|S\/N)$/i.test(ultima)) {
+    return ultima;
+  }
+  const match = endereco.match(/,\s*(\d+[A-Za-z]?)\s*(?:[,—-]|$)/);
+  return match ? match[1] : "";
+}
+
+function montarEmbedUrl(lat: string, lon: string): string {
+  const lonNum = parseFloat(lon);
+  const latNum = parseFloat(lat);
+  if (!Number.isFinite(lonNum) || !Number.isFinite(latNum)) return "";
+
+  const delta = 0.005;
+  const bbox = `${lonNum - delta},${latNum - delta},${lonNum + delta},${latNum + delta}`;
+  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lon}`;
+}
+
 export function AddressSearch({ value, onChange }: Props) {
   const [query, setQuery] = useState("");
   const [numero, setNumero] = useState("");
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [loading, setLoading] = useState(false);
+  const [semResultados, setSemResultados] = useState(false);
   const [open, setOpen] = useState(false);
-  const [selectedSuggestion, setSelectedSuggestion] = useState<Suggestion | null>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [selectedSuggestion, setSelectedSuggestion] =
+    useState<Suggestion | null>(null);
 
-  // Fecha a lista se clicar fora
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const ultimoValorEmitidoRef = useRef<string | null>(null);
+
+  // Fecha a lista ao clicar fora ou pressionar Esc
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
-      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
+      if (
+        wrapperRef.current &&
+        !wrapperRef.current.contains(e.target as Node)
+      ) {
         setOpen(false);
       }
     }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setOpen(false);
+      }
+    }
+
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
-  // Quando o valor externo muda (carregando do banco), separa rua e número
+  // Limpa debounce e requisição pendente ao desmontar
   useEffect(() => {
-    if (!value) return;
-    // Tenta separar o número se vier no formato "Rua X, 123 — ..."
-    const matchNumero = value.match(/,\s*(\d+[A-Za-z]?)\s*[,—]/);
-    if (matchNumero) {
-      setNumero(matchNumero[1]);
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      if (abortRef.current) abortRef.current.abort();
+    };
+  }, []);
+
+  // Sincroniza apenas quando o valor externo muda (ex: carregado do banco)
+  useEffect(() => {
+    if (value === ultimoValorEmitidoRef.current) return;
+    if (!value) {
+      setQuery("");
+      setNumero("");
+      return;
     }
-    // Mostra só a parte principal no input de busca
-    setQuery(value.split(",")[0] || value);
+
+    setNumero(extrairNumeroInicial(value));
+    setQuery(value.split(",")[0]?.trim() || value);
   }, [value]);
 
   const buscarSugestoes = (texto: string) => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
+    if (abortRef.current) abortRef.current.abort();
+    setSemResultados(false);
 
-    if (texto.length < 4) {
+    const termo = texto.trim();
+    if (termo.length < 4) {
       setSuggestions([]);
       setOpen(false);
+      setLoading(false);
       return;
     }
 
     debounceRef.current = setTimeout(async () => {
+      const controller = new AbortController();
+      abortRef.current = controller;
       setLoading(true);
+
       try {
         const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(texto)}&limit=5&addressdetails=1`,
-          { headers: { "Accept-Language": "pt-BR" } }
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(termo)}&limit=5&addressdetails=1`,
+          {
+            headers: { "Accept-Language": "pt-BR" },
+            signal: controller.signal,
+          },
         );
+        if (!res.ok) throw new Error();
         const data: Suggestion[] = await res.json();
-        setSuggestions(data);
-        setOpen(data.length > 0);
-      } catch {
+        const lista = Array.isArray(data) ? data : [];
+        setSuggestions(lista);
+        setSemResultados(lista.length === 0);
+        setOpen(true);
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === "AbortError") return;
         setSuggestions([]);
+        setSemResultados(false);
       } finally {
         setLoading(false);
       }
-    }, 500);
+    }, 450);
   };
 
-  // Monta o endereço final com número e dispara onChange
+  const emitirEndereco = (enderecoFinal: string, embedUrl: string) => {
+    ultimoValorEmitidoRef.current = enderecoFinal;
+    onChange(enderecoFinal, embedUrl);
+  };
+
   const montarEndereco = (suggestion: Suggestion, num: string) => {
-    const partes = suggestion.display_name.split(",");
-    // Pega as 3 primeiras partes (rua, bairro, cidade) pra não ficar gigante
-    const enderecoBase = partes.slice(0, 3).join(",").trim();
-    const enderecoFinal = num
-      ? `${enderecoBase}, ${num}`
+    const partes = suggestion.display_name
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
+    const enderecoBase = partes.slice(0, 3).join(", ");
+    const numLimpo = num.trim();
+    const enderecoFinal = numLimpo
+      ? `${enderecoBase}, ${numLimpo}`
       : enderecoBase;
 
-    const embedUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${
-      parseFloat(suggestion.lon) - 0.005
-    },${
-      parseFloat(suggestion.lat) - 0.005
-    },${
-      parseFloat(suggestion.lon) + 0.005
-    },${
-      parseFloat(suggestion.lat) + 0.005
-    }&layer=mapnik&marker=${suggestion.lat},${suggestion.lon}`;
-
-    onChange(enderecoFinal, embedUrl);
+    emitirEndereco(
+      enderecoFinal,
+      montarEmbedUrl(suggestion.lat, suggestion.lon),
+    );
   };
 
   const handleSelect = (suggestion: Suggestion) => {
     setSelectedSuggestion(suggestion);
-    setQuery(suggestion.display_name.split(",")[0]); // mostra só a rua no input
+    setQuery(suggestion.display_name.split(",")[0]?.trim() || "");
     setSuggestions([]);
+    setSemResultados(false);
     setOpen(false);
     montarEndereco(suggestion, numero);
   };
@@ -110,62 +177,119 @@ export function AddressSearch({ value, onChange }: Props) {
     }
   };
 
+  const usarEnderecoManual = () => {
+    const texto = query.trim();
+    if (!texto) return;
+    const numLimpo = numero.trim();
+    const enderecoFinal = numLimpo ? `${texto}, ${numLimpo}` : texto;
+    emitirEndereco(enderecoFinal, "");
+    setOpen(false);
+    setSemResultados(false);
+  };
+
   return (
-    <div ref={wrapperRef} className="space-y-2">
-      <label className="text-[9px] text-zinc-400 uppercase font-black">
-        Endereço da Barbearia
+    <div ref={wrapperRef} className="flex flex-col gap-1.5">
+      <label
+        htmlFor="endereco-barbearia"
+        className="text-xs font-medium text-zinc-400"
+      >
+        Endereço da barbearia
       </label>
 
       {/* Campo de busca */}
       <div className="relative">
         <input
+          id="endereco-barbearia"
           type="text"
           value={query}
           onChange={(e) => {
-            setQuery(e.target.value);
+            const val = e.target.value;
+            setQuery(val);
             setSelectedSuggestion(null);
-            buscarSugestoes(e.target.value);
+            if (!val.trim()) {
+              emitirEndereco("", "");
+            }
+            buscarSugestoes(val);
           }}
-          placeholder="Ex: Rua das Flores, Fortaleza"
-          className="w-full bg-black border border-zinc-800 p-3 text-xs text-white rounded-lg outline-none focus:border-amber-500 pr-8"
+          onFocus={() => {
+            if (suggestions.length > 0 || semResultados) {
+              setOpen(true);
+            }
+          }}
+          placeholder="Digite a rua e cidade (ex: Rua das Flores, Fortaleza)"
+          autoComplete="off"
+          className="w-full bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 pr-9 text-sm text-zinc-100 placeholder-zinc-600 rounded-xl outline-none focus:border-amber-500"
         />
+
         {loading && (
-          <div className="absolute right-3 top-1/2 -translate-y-1/2">
-            <div className="w-3 h-3 border border-amber-500 border-t-transparent rounded-full animate-spin" />
+          <div
+            aria-hidden="true"
+            className="absolute right-3 top-1/2 -translate-y-1/2"
+          >
+            <div className="w-4 h-4 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
           </div>
         )}
 
         {/* Lista de sugestões */}
-        {open && suggestions.length > 0 && (
-          <ul className="absolute z-50 w-full bg-zinc-900 border border-zinc-700 rounded-lg overflow-hidden shadow-xl mt-1">
-            {suggestions.map((s) => (
-              <li
-                key={s.place_id}
-                onClick={() => handleSelect(s)}
-                className="px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-800 hover:text-white cursor-pointer border-b border-zinc-800 last:border-0 transition-colors"
-              >
-                {s.display_name}
-              </li>
-            ))}
-          </ul>
+        {open && (suggestions.length > 0 || semResultados) && (
+          <div className="absolute z-40 w-full bg-zinc-900 border border-zinc-700/90 rounded-xl overflow-hidden shadow-2xl mt-1.5">
+            {suggestions.length > 0 ? (
+              <ul role="listbox" className="divide-y divide-zinc-800/80">
+                {suggestions.map((s) => (
+                  <li key={s.place_id}>
+                    <button
+                      type="button"
+                      onClick={() => handleSelect(s)}
+                      className="w-full text-left px-3.5 py-2.5 text-xs text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 transition-colors leading-relaxed"
+                    >
+                      {s.display_name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="p-3.5 space-y-2.5">
+                <p className="text-xs text-zinc-400">
+                  Não encontramos essa rua no mapa. Você pode usar o endereço
+                  digitado mesmo assim.
+                </p>
+                <button
+                  type="button"
+                  onClick={usarEnderecoManual}
+                  className="text-xs font-semibold text-amber-400 hover:text-amber-300 underline underline-offset-4"
+                >
+                  Usar &ldquo;{query.trim()}&rdquo;
+                </button>
+              </div>
+            )}
+          </div>
         )}
       </div>
 
-      {/* Campo de número — só aparece depois de selecionar uma rua */}
+      {/* Campo de número */}
       {selectedSuggestion && (
-        <input
-          type="text"
-          value={numero}
-          onChange={(e) => handleNumeroChange(e.target.value)}
-          placeholder="Número (ex: 123, S/N)"
-          className="w-full bg-black border border-zinc-800 p-3 text-xs text-white rounded-lg outline-none focus:border-amber-500"
-        />
+        <div className="pt-1">
+          <label
+            htmlFor="endereco-numero"
+            className="text-xs font-medium text-zinc-400 mb-1 block"
+          >
+            Número / complemento
+          </label>
+          <input
+            id="endereco-numero"
+            type="text"
+            value={numero}
+            onChange={(e) => handleNumeroChange(e.target.value)}
+            placeholder="Ex: 123, Sala 2 ou S/N"
+            className="w-full bg-zinc-950 border border-zinc-800 px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 rounded-xl outline-none focus:border-amber-500"
+          />
+        </div>
       )}
 
-      {/* Preview do endereço final */}
+      {/* Preview do endereço salvo */}
       {value && !open && (
-        <p className="text-[10px] text-zinc-500 pt-1">
-          📍 {value}
+        <p className="text-xs text-zinc-400 pt-0.5 leading-relaxed">
+          <span className="text-zinc-500">Salvo:</span> {value}
         </p>
       )}
     </div>
