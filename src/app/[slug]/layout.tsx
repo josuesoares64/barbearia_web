@@ -1,18 +1,62 @@
 import { cookies } from "next/headers";
 import SlugShell from "../components/SlugShell";
 
+interface DecodedToken {
+  id?: string | number;
+  email?: string;
+  username?: string;
+  name?: string;
+  role?: string;
+  slug?: string;
+  plan?: string;
+  exp?: number;
+}
+
+async function safeFetchJson<T>(url: string, fallback: T): Promise<T> {
+  try {
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) return fallback;
+    return (await res.json()) as T;
+  } catch {
+    return fallback;
+  }
+}
+
 async function getFullBarberData(slug: string) {
-  const [resShop, resCustom, resHours] = await Promise.all([
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}`, { cache: 'no-store' }),
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/customization`, { cache: 'no-store' }),
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/barbershops/${slug}/hours`, { cache: 'no-store' }),
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (!baseUrl || !slug) {
+    return { shop: null, custom: null, hours: [] };
+  }
+
+  const [shop, custom, hours] = await Promise.all([
+    safeFetchJson(`${baseUrl}/barbershops/${slug}`, null),
+    safeFetchJson(`${baseUrl}/barbershops/${slug}/customization`, null),
+    safeFetchJson<any[]>(`${baseUrl}/barbershops/${slug}/hours`, []),
   ]);
 
   return {
-    shop: resShop.ok ? await resShop.json() : null,
-    custom: resCustom.ok ? await resCustom.json() : null,
-    hours: resHours.ok ? await resHours.json() : [],
+    shop,
+    custom,
+    hours: Array.isArray(hours) ? hours : [],
   };
+}
+
+function decodeJwtPayload(token: string): DecodedToken | null {
+  try {
+    const parts = token.split(".");
+    if (parts.length < 2 || !parts[1]) return null;
+
+    const json = Buffer.from(parts[1], "base64url").toString("utf8");
+    const decoded = JSON.parse(json) as DecodedToken;
+
+    if (decoded.exp && decoded.exp * 1000 <= Date.now()) {
+      return null;
+    }
+
+    return decoded;
+  } catch {
+    return null;
+  }
 }
 
 export default async function BarberLayout({
@@ -27,21 +71,15 @@ export default async function BarberLayout({
 
   const cookieStore = await cookies();
   const token = cookieStore.get("barber.token")?.value || "";
-
-  let user = null;
-  if (token) {
-    try {
-      user = JSON.parse(atob(token.split('.')[1]));
-      console.log("USER DECODIFICADO:", user); // 👈
-    } catch (e) {
-      console.error("Erro ao decodificar token", e);
-    }
-  } else {
-    console.log("TOKEN NÃO ENCONTRADO"); // 👈
-  }
+  const user = token ? decodeJwtPayload(token) : null;
 
   return (
-    <SlugShell shop={data.shop} custom={data.custom} hours={data.hours} user={user}>
+    <SlugShell
+      shop={data.shop}
+      custom={data.custom}
+      hours={data.hours}
+      user={user}
+    >
       {children}
     </SlugShell>
   );

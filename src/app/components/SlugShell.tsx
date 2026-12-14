@@ -1,11 +1,19 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useParams } from "next/navigation";
+import Link from "next/link";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
-import Link from "next/link";
-import { FiLogOut } from "react-icons/fi";
-import { LayoutDashboard, Package, Scissors, Clock, Globe } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import {
+  LayoutDashboard,
+  Package,
+  Scissors,
+  Clock,
+  Globe,
+  LogOut,
+  ExternalLink,
+} from "lucide-react";
 
 type Props = {
   children: React.ReactNode;
@@ -15,45 +23,13 @@ type Props = {
   user: any;
 };
 
-function SidebarLink({
-  href,
-  icon,
-  label,
-}: {
+interface NavItem {
   href: string;
-  icon: React.ReactNode;
   label: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/5 hover:text-white transition-all text-sm font-semibold"
-    >
-      {icon} <span>{label}</span>
-    </Link>
-  );
-}
-
-function MobileNavLink({
-  href,
-  icon,
-  label,
-}: {
-  href: string;
+  mobileLabel: string;
   icon: React.ReactNode;
-  label: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className="flex flex-col items-center gap-1 px-3 py-1 text-amber-500 hover:text-blue-600 transition-colors"
-    >
-      {icon}
-      <span className="text-[10px] font-bold uppercase tracking-tighter">
-        {label}
-      </span>
-    </Link>
-  );
+  mobileIcon: React.ReactNode;
+  ownerOnly?: boolean;
 }
 
 export default function SlugShell({
@@ -64,110 +40,206 @@ export default function SlugShell({
   user,
 }: Props) {
   const pathname = usePathname();
+  const params = useParams();
+  const { user: authUser, logout } = useAuth();
+
+  const slugParam = Array.isArray(params?.slug)
+    ? params.slug[0]
+    : (params?.slug ?? "");
+  const slugAtual = shop?.slug || slugParam;
+
+  const usuarioAtual = authUser || user;
   const isDashboard = pathname.includes("/dashboard");
-  const isOwner = user?.role?.toLowerCase() === "dono";
+  const isOwner = usuarioAtual?.role?.toLowerCase() === "dono";
+
   if (isDashboard) {
+    const baseDashboard = `/${slugAtual}/dashboard`;
+
+    const navItems: NavItem[] = [
+      {
+        href: baseDashboard,
+        label: "Visão geral",
+        mobileLabel: "Início",
+        icon: <LayoutDashboard size={18} />,
+        mobileIcon: <LayoutDashboard size={19} />,
+      },
+      {
+        href: `${baseDashboard}/productForm`,
+        label: "Produtos",
+        mobileLabel: "Produtos",
+        icon: <Package size={18} />,
+        mobileIcon: <Package size={19} />,
+        ownerOnly: true,
+      },
+      {
+        href: `${baseDashboard}/gerencia-unidade`,
+        label: "Gerenciar unidade",
+        mobileLabel: "Unidade",
+        icon: <Scissors size={18} />,
+        mobileIcon: <Scissors size={19} />,
+        ownerOnly: true,
+      },
+      {
+        href: `${baseDashboard}/hoursManager`,
+        label: "Horários de funcionamento",
+        mobileLabel: "Horários",
+        icon: <Clock size={18} />,
+        mobileIcon: <Clock size={19} />,
+        ownerOnly: true,
+      },
+      {
+        href: `${baseDashboard}/pageManager`,
+        label: "Página da unidade",
+        mobileLabel: "Página",
+        icon: <Globe size={18} />,
+        mobileIcon: <Globe size={19} />,
+        ownerOnly: true,
+      },
+    ];
+
+    const itensVisiveis = navItems.filter((item) => !item.ownerOnly || isOwner);
+
+    const rotaAtiva = (href: string) => {
+      if (href === baseDashboard) {
+        return pathname === baseDashboard || pathname === `${baseDashboard}/`;
+      }
+      return pathname.startsWith(href);
+    };
+
+    const nomeUnidade = shop?.name || slugAtual || "Painel";
+
     return (
-      <div className="min-h-screen flex flex-col md:flex-row bg-[#f8fafc] text-slate-900 font-sans antialiased">
-        {/* SIDEBAR - DESKTOP */}
-        <aside className="w-64 bg-black text-amber-500 hidden md:flex flex-col sticky top-0 h-screen shadow-2xl border-r border-white/5 shrink-0">
-          <div className="p-8 text-white font-bold text-xl flex items-center gap-3">
-            <div className="bg-amber-500 p-2 rounded-lg">
-              <Scissors size={20} color="black" />
+      <div className="min-h-screen flex flex-col md:flex-row bg-zinc-950 text-zinc-100 antialiased">
+        {/* Sidebar Desktop */}
+        <aside className="w-64 bg-zinc-950 hidden md:flex flex-col sticky top-0 h-screen border-r border-zinc-800/80 shrink-0">
+          <div className="px-5 py-5 border-b border-zinc-800/80 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-amber-500 flex items-center justify-center shrink-0">
+              <Scissors size={18} className="text-zinc-950" />
             </div>
-            <span>{shop?.name ?? "Dashboard"}</span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-zinc-100 truncate">
+                {nomeUnidade}
+              </p>
+              <p className="text-xs text-zinc-500 truncate">
+                {isOwner ? "Administração" : "Agenda do profissional"}
+              </p>
+            </div>
           </div>
-          <nav className="flex-1 px-4 space-y-1">
-            <SidebarLink
-              href={`/${shop?.slug}/dashboard`}
-              icon={<LayoutDashboard size={18} />}
-              label="Visão geral"
-            />
-            {isOwner && (
-              <>
-                <SidebarLink
-                  href={`/${shop?.slug}/dashboard/productForm`}
-                  icon={<Package size={18} />}
-                  label="Produtos"
-                />
-                <SidebarLink
-                  href={`/${shop?.slug}/dashboard/gerencia-unidade`}
-                  icon={<Scissors size={18} />}
-                  label="Gerencia Unidade"
-                />
-                <SidebarLink
-                  href={`/${shop?.slug}/dashboard/hoursManager`}
-                  icon={<Clock size={18} />}
-                  label="Horários de funcionamento"
-                />
-                <SidebarLink
-                  href={`/${shop?.slug}/dashboard/pageManager`}
-                  icon={<Globe size={18} />}
-                  label="Página de vendas"
-                />
-              </>
-            )}
+
+          <nav
+            aria-label="Navegação do painel"
+            className="flex-1 px-3 py-4 space-y-1 overflow-y-auto"
+          >
+            {itensVisiveis.map((item) => {
+              const ativo = rotaAtiva(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                    ativo
+                      ? "bg-amber-500/12 text-amber-400 border border-amber-500/25"
+                      : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900 border border-transparent"
+                  }`}
+                >
+                  <span className="shrink-0">{item.icon}</span>
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
           </nav>
+
+          <div className="p-3 border-t border-zinc-800/80">
+            <Link
+              href={`/${slugAtual}/agendamento`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900 transition-colors"
+            >
+              <span>Abrir link de agendamento</span>
+              <ExternalLink size={14} className="shrink-0" />
+            </Link>
+          </div>
         </aside>
 
-        <main className="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
-          {/* TOPBAR */}
-          <header className="h-16 bg-black flex items-center px-6 md:px-8 justify-between shadow-sm sticky top-0 z-20">
-            <span className="text-sm font-bold text-white uppercase tracking-wider">
-              {shop?.name}
-            </span>
-            <Link href="/login">
-              <button className="flex items-center gap-2 px-3 py-2 font-black text-red-500 border border-red-500/30 text-[10px] uppercase">
-                Login
-                <FiLogOut size={16} />
+        {/* Área Principal */}
+        <div className="flex-1 flex flex-col min-w-0 pb-16 md:pb-0">
+          {/* Topbar */}
+          <header className="h-16 bg-zinc-950/90 backdrop-blur-sm border-b border-zinc-800/80 flex items-center px-4 sm:px-6 lg:px-8 justify-between gap-4 sticky top-0 z-20">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-amber-500 flex items-center justify-center shrink-0 md:hidden">
+                <Scissors size={14} className="text-zinc-950" />
+              </div>
+              <span className="text-sm font-semibold text-zinc-100 truncate">
+                {nomeUnidade}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2.5 shrink-0">
+              <Link
+                href={`/${slugAtual}/agendamento`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="md:hidden text-xs font-medium text-zinc-300 hover:text-zinc-100 bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-lg whitespace-nowrap"
+              >
+                Agendamento ↗
+              </Link>
+
+              <button
+                type="button"
+                onClick={logout}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-300 hover:text-rose-300 bg-zinc-900 hover:bg-rose-950/30 border border-zinc-800 hover:border-rose-900/60 transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <span>Sair</span>
+                <LogOut size={14} />
               </button>
-            </Link>
+            </div>
           </header>
 
-          <section className="flex-1 overflow-y-auto">{children}</section>
-        </main>
+          <div className="flex-1">{children}</div>
+        </div>
 
-        {/* BOTTOM NAV - MOBILE */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-black border-t border-white/10 px-2 py-3 flex justify-around items-center z-30 shadow-[0_-4px_10px_rgba(0,0,0,0.05)]">
-          <MobileNavLink
-            href={`/${shop?.slug}/dashboard`}
-            icon={<LayoutDashboard size={20} />}
-            label="Home"
-          />
-
-          {isOwner && (
-            <>
-              <MobileNavLink
-                href={`/${shop?.slug}/dashboard/productForm`}
-                icon={<Package size={20} />}
-                label="Produtos"
-              />
-              <MobileNavLink
-                href={`/${shop?.slug}/dashboard/gerencia-unidade`}
-                icon={<Scissors size={20} />}
-                label="Unidade"
-              />
-              <MobileNavLink
-                href={`/${shop?.slug}/dashboard/hoursManager`}
-                icon={<Clock size={20} />}
-                label="Horários"
-              />
-              <MobileNavLink
-                href={`/${shop?.slug}/dashboard/pageManager`}
-                icon={<Globe size={20} />}
-                label="Página"
-              />
-            </>
-          )}
+        {/* Navegação Inferior Mobile */}
+        <nav
+          aria-label="Menu rápido"
+          className="md:hidden fixed bottom-0 left-0 right-0 bg-zinc-950/95 backdrop-blur-md border-t border-zinc-800/90 px-1 py-2 flex justify-around items-center z-30"
+        >
+          {itensVisiveis.map((item) => {
+            const ativo = rotaAtiva(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex flex-col items-center gap-1 px-2 py-1 rounded-lg transition-colors min-w-0 ${
+                  ativo
+                    ? "text-amber-400"
+                    : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                {item.mobileIcon}
+                <span className="text-[11px] font-medium whitespace-nowrap truncate max-w-[64px]">
+                  {item.mobileLabel}
+                </span>
+              </Link>
+            );
+          })}
         </nav>
       </div>
     );
   }
 
+  const isPublicLight = custom?.theme === "light";
+
   return (
-    <div className="flex flex-col min-h-screen bg-white">
+    <div
+      className={`flex flex-col min-h-screen ${
+        isPublicLight
+          ? "bg-white text-zinc-900"
+          : "bg-zinc-950 text-zinc-100"
+      }`}
+    >
       <Header shop={shop} custom={custom} />
-      <main className="flex-grow">{children}</main>
+      <div className="flex-grow">{children}</div>
       <Footer shop={shop} custom={custom} hours={hours} />
     </div>
   );

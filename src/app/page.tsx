@@ -1,6 +1,8 @@
 "use client";
+
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   FiCalendar,
   FiUsers,
@@ -16,23 +18,31 @@ import {
   FiChevronDown,
   FiZap,
   FiBarChart2,
-  FiLayers,
   FiGrid,
   FiTag,
+  FiMenu,
 } from "react-icons/fi";
-import Image from "next/image";
 
 // ─────────────────────────────────────────────
-// HOOK: Intersection Observer para scroll animations
+// HOOK: Intersection Observer para entrada suave
 // ─────────────────────────────────────────────
 
-function useInView(threshold = 0.15) {
+function useInView(threshold = 0.12) {
   const ref = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (prefersReducedMotion) {
+      setInView(true);
+      return;
+    }
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -40,160 +50,15 @@ function useInView(threshold = 0.15) {
           observer.disconnect();
         }
       },
-      { threshold },
+      { threshold }
     );
+
     observer.observe(el);
     return () => observer.disconnect();
   }, [threshold]);
 
   return { ref, inView };
 }
-
-// ─────────────────────────────────────────────
-// HOOK: Counter animado
-// ─────────────────────────────────────────────
-
-function useCounter(target: number, duration = 1800, active = false) {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    if (!active) return;
-    let start = 0;
-    const step = target / (duration / 16);
-    const timer = setInterval(() => {
-      start += step;
-      if (start >= target) {
-        setCount(target);
-        clearInterval(timer);
-      } else {
-        setCount(Math.floor(start));
-      }
-    }, 16);
-    return () => clearInterval(timer);
-  }, [active, target, duration]);
-  return count;
-}
-
-// ─────────────────────────────────────────────
-// DATA
-// ─────────────────────────────────────────────
-
-const segments = [
-  { icon: "✂️", label: "Barbearias" },
-  { icon: "💅", label: "Salões de beleza" },
-  { icon: "🧖", label: "Clínicas estéticas" },
-  { icon: "🐾", label: "Petshops" },
-  { icon: "🖋️", label: "Estúdios de tatuagem" },
-  { icon: "🏋️", label: "Estúdios de personal" },
-];
-
-const problems = [
-  {
-    icon: <FiClock className="w-6 h-6" />,
-    title: "Horários encavalados",
-    desc: "Dois clientes no mesmo horário. Confusão, cliente perdido, reputação no chão. Isso nunca mais vai acontecer.",
-  },
-  {
-    icon: <FiAlertCircle className="w-6 h-6" />,
-    title: "Sem controle de faturamento",
-    desc: "Você não sabe quanto cada profissional faturou. Não sabe quais serviços vendem mais. Está gerindo no improviso.",
-  },
-  {
-    icon: <FiX className="w-6 h-6" />,
-    title: "Cliente some sem avisar",
-    desc: "Faltou e você ficou sabendo na hora. Slot perdido, profissional parado, dinheiro jogado fora.",
-  },
-];
-
-const plans = [
-  {
-    name: "Starter",
-    price: 89.0,
-    promoPrice: 44.5,
-    desc: "Para autônomos que querem sair do caderno e do WhatsApp.",
-    highlight: false,
-    features: [
-      "1 profissional",
-      "Agendamento online",
-      "Portal do cliente",
-      "Controle de agenda e folgas",
-      "Suporte por e-mail",
-    ],
-    notIncluded: [
-      "Métricas de faturamento",
-      "Gestão de produtos",
-      "Página própria do negócio",
-      "Relatórios por profissional",
-    ],
-    cta: "Começar agora",
-  },
-  {
-    name: "Pro",
-    price: 159.5,
-    promoPrice: 79.5,
-    desc: "Para negócios com equipe. Visão completa do que acontece na sua unidade.",
-    highlight: true,
-    features: [
-      "Até 5 profissionais",
-      "Tudo do Starter",
-      "Métricas de faturamento e ocupação",
-      "Gestão de produtos",
-      "Página própria do negócio",
-      "Suporte prioritário",
-    ],
-    notIncluded: ["Relatórios por profissional"],
-    cta: "Mais popular",
-  },
-  {
-    name: "Premium",
-    price: 239,
-    promoPrice: 119.5,
-    desc: "Para quem tem equipe grande e precisa de controle individual de cada profissional.",
-    highlight: false,
-    features: [
-      "Profissionais ilimitados",
-      "Tudo do Pro",
-      "Relatórios individuais por profissional",
-      "Suporte dedicado",
-    ],
-    notIncluded: [],
-    cta: "Quero o Premium",
-  },
-];
-
-const faqs = [
-  {
-    q: "Funciona para qualquer tipo de negócio de serviços?",
-    a: "Sim. O sistema foi projetado para qualquer negócio que trabalhe com agendamento por horário: barbearias, salões de beleza, clínicas estéticas, petshops, estúdios de tatuagem, personal trainers e muito mais. A lógica é a mesma — profissional, serviço, horário.",
-  },
-  {
-    q: "Meu cliente precisa baixar algum aplicativo?",
-    a: "Não. O portal do cliente é 100% web. Ele acessa pelo navegador do celular, digita o telefone e já vê o histórico de agendamentos. Pode editar ou cancelar sem precisar de login.",
-  },
-  {
-    q: "Como funciona o pagamento do plano?",
-    a: "Por enquanto o pagamento é feito manualmente, de forma simples e direta. Após o cadastro, nossa equipe entra em contato para combinar os detalhes.",
-  },
-  {
-    q: "Quantos profissionais posso cadastrar?",
-    a: "Depende do plano. No Starter você tem 1 profissional, no Pro até 5, e no Premium é ilimitado. Você pode fazer upgrade a qualquer momento sem perder dados.",
-  },
-  {
-    q: "Os dados do meu negócio são seguros?",
-    a: "Sim. Cada estabelecimento tem um ambiente completamente isolado (arquitetura multi-tenant). Nenhum negócio tem acesso aos dados de outro.",
-  },
-  {
-    q: "Como o sistema evita conflito de horários?",
-    a: "O sistema calcula automaticamente os slots disponíveis levando em conta a duração do serviço, folgas do profissional e horários já ocupados. Se não cabe, o horário simplesmente não aparece para o cliente.",
-  },
-  {
-    q: "Posso cancelar a qualquer momento?",
-    a: "Sim, sem multa e sem burocracia.",
-  },
-];
-
-// ─────────────────────────────────────────────
-// ANIMATION WRAPPER
-// ─────────────────────────────────────────────
 
 function FadeUp({
   children,
@@ -205,88 +70,186 @@ function FadeUp({
   className?: string;
 }) {
   const { ref, inView } = useInView();
+
   return (
     <div
       ref={ref}
       className={className}
       style={{
         opacity: inView ? 1 : 0,
-        transform: inView ? "translateY(0)" : "translateY(32px)",
-        transition: `opacity 0.7s ease ${delay}ms, transform 0.7s ease ${delay}ms`,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-function FadeIn({
-  children,
-  delay = 0,
-  className = "",
-}: {
-  children: React.ReactNode;
-  delay?: number;
-  className?: string;
-}) {
-  const { ref, inView } = useInView();
-  return (
-    <div
-      ref={ref}
-      className={className}
-      style={{
-        opacity: inView ? 1 : 0,
-        transition: `opacity 0.8s ease ${delay}ms`,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-// ─────────────────────────────────────────────
-// STAT COUNTER
-// ─────────────────────────────────────────────
-
-function StatCounter({
-  value,
-  label,
-  accent,
-  prefix = "",
-  suffix = "",
-  delay = 0,
-}: {
-  value: number;
-  label: string;
-  accent: boolean;
-  prefix?: string;
-  suffix?: string;
-  delay?: number;
-}) {
-  const { ref, inView } = useInView(0.3);
-  const count = useCounter(value, 1600, inView);
-  return (
-    <div
-      ref={ref}
-      className="text-center"
-      style={{
-        opacity: inView ? 1 : 0,
-        transform: inView ? "translateY(0)" : "translateY(16px)",
+        transform: inView ? "translateY(0)" : "translateY(24px)",
         transition: `opacity 0.6s ease ${delay}ms, transform 0.6s ease ${delay}ms`,
       }}
     >
-      <p
-        className={`text-3xl font-black tracking-tighter ${accent ? "text-amber-500" : "text-white"}`}
-      >
-        {prefix}
-        {count}
-        {suffix}
-      </p>
-      <p className="text-zinc-500 text-[10px] uppercase font-black tracking-widest mt-1">
-        {label}
-      </p>
+      {children}
     </div>
   );
+}
+
+// ─────────────────────────────────────────────
+// DADOS
+// ─────────────────────────────────────────────
+
+const segments = [
+  "Barbearias",
+  "Salões de beleza",
+  "Clínicas estéticas",
+  "Petshops",
+  "Estúdios de tatuagem",
+  "Estúdios de personal",
+];
+
+const highlights = [
+  {
+    value: "15 dias grátis",
+    label: "Teste completo antes de assinar",
+    accent: true,
+  },
+  {
+    value: "Sem aplicativo",
+    label: "Seu cliente agenda pelo navegador",
+    accent: false,
+  },
+  {
+    value: "Cálculo por duração",
+    label: "Bloqueia encaixes impossíveis na hora",
+    accent: true,
+  },
+  {
+    value: "Acesso por cargo",
+    label: "Profissional vê só a própria agenda",
+    accent: false,
+  },
+];
+
+const problems = [
+  {
+    icon: <FiClock className="w-5 h-5" />,
+    title: "Horário encavalado",
+    desc: "Um atendimento de 45 minutos marcado em um espaço de 20 gera atraso em cascata, correria e cliente esperando sem necessidade.",
+  },
+  {
+    icon: <FiAlertCircle className="w-5 h-5" />,
+    title: "Faturamento no escuro",
+    desc: "Sem acompanhar quanto cada profissional produziu na semana ou quais serviços dão mais retorno, a gestão fica no achismo.",
+  },
+  {
+    icon: <FiX className="w-5 h-5" />,
+    title: "Falta ou remarcação travada",
+    desc: "Quando o cliente precisa remarcar mas depende de resposta no WhatsApp, ele desiste — e o horário fica vago na sua cadeira.",
+  },
+];
+
+const adminFeatures = [
+  {
+    icon: <FiGrid className="text-amber-500 w-5 h-5" />,
+    title: "Catálogo com tempo real",
+    desc: "Defina nome, valor e duração exata de cada serviço. A agenda usa esses minutos para calcular e mostrar apenas os horários em que o atendimento realmente cabe.",
+  },
+  {
+    icon: <FiUsers className="text-amber-500 w-5 h-5" />,
+    title: "Equipe e permissões",
+    desc: "Vincule apenas os serviços que cada profissional executa e entregue um acesso próprio para ele acompanhar a fila do dia, sem ver dados financeiros da loja.",
+  },
+  {
+    icon: <FiShield className="text-amber-500 w-5 h-5" />,
+    title: "Turnos, folgas e feriados",
+    desc: "Configure horários diferentes por dia da semana, pausas de almoço e bloqueios pontuais por profissional. Bloqueou no painel, some da página pública na hora.",
+  },
+];
+
+const plans = [
+  {
+    name: "Starter",
+    price: 89.0,
+    promoPrice: 44.5,
+    desc: "Para quem trabalha sozinho e quer sair da agenda no papel ou no WhatsApp.",
+    highlight: false,
+    features: [
+      "1 profissional",
+      "Agendamento online 24h",
+      "Portal do cliente sem senha",
+      "Turnos, folgas e bloqueios",
+      "Suporte por e-mail",
+    ],
+    notIncluded: [
+      "Métricas de faturamento",
+      "Catálogo de produtos",
+      "Página própria personalizável",
+      "Relatórios por profissional",
+    ],
+    cta: "Começar no Starter",
+  },
+  {
+    name: "Pro",
+    price: 159.5,
+    promoPrice: 79.5,
+    desc: "Para negócios com equipe que precisam acompanhar faturamento e ocupação.",
+    highlight: true,
+    features: [
+      "Até 5 profissionais",
+      "Tudo do plano Starter",
+      "Métricas de faturamento e ocupação",
+      "Catálogo de produtos",
+      "Página própria personalizável",
+      "Suporte prioritário",
+    ],
+    notIncluded: ["Relatórios individuais por profissional"],
+    cta: "Começar no Pro",
+  },
+  {
+    name: "Premium",
+    price: 239.0,
+    promoPrice: 119.5,
+    desc: "Para equipes maiores que precisam de filtro individual por profissional.",
+    highlight: false,
+    features: [
+      "Profissionais ilimitados",
+      "Tudo do plano Pro",
+      "Relatórios individuais por profissional",
+      "Suporte dedicado",
+    ],
+    notIncluded: [],
+    cta: "Começar no Premium",
+  },
+];
+
+const faqs = [
+  {
+    q: "Funciona para qualquer tipo de negócio de serviços?",
+    a: "Sim. O Vynce atende qualquer operação baseada em hora marcada: barbearias, salões de beleza, clínicas estéticas, petshops, estúdios de tatuagem, personal trainers e consultórios. Você define seus serviços, profissionais e duração.",
+  },
+  {
+    q: "Meu cliente precisa baixar algum aplicativo ou criar conta?",
+    a: "Não. Tudo roda direto no navegador do celular. O cliente escolhe serviço, profissional e horário em poucos toques. Depois, basta digitar o telefone em 'Meus agendamentos' para consultar, remarcar ou cancelar.",
+  },
+  {
+    q: "Como funciona o pagamento após os 15 dias grátis?",
+    a: "Você não precisa cadastrar cartão de crédito para testar. Ao final dos 15 dias gratuitos, nossa equipe entra em contato para combinar a ativação do plano escolhido.",
+  },
+  {
+    q: "Posso trocar de plano conforme minha equipe crescer?",
+    a: "Sim. Você pode começar no Starter com 1 profissional e subir para o Pro ou Premium quando quiser, mantendo todo o histórico de clientes e agendamentos.",
+  },
+  {
+    q: "Os dados da minha unidade ficam separados de outros negócios?",
+    a: "Sim. Cada estabelecimento tem ambiente e painel isolados (arquitetura multi-tenant), e dentro da sua unidade cada profissional acessa apenas a própria agenda.",
+  },
+  {
+    q: "Como o sistema evita conflito de horários?",
+    a: "Na hora de mostrar os horários disponíveis, o sistema cruza os turnos configurados, folgas cadastradas, agendamentos existentes e a duração total do serviço escolhido. Se o tempo livre for menor que a duração do serviço, o horário não aparece.",
+  },
+  {
+    q: "Existe multa ou fidelidade para cancelar?",
+    a: "Não. Você pode cancelar quando quiser, sem multa e sem burocracia.",
+  },
+];
+
+function formatBRL(value: number): string {
+  return value.toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  });
 }
 
 // ─────────────────────────────────────────────
@@ -295,119 +258,36 @@ function StatCounter({
 
 function FAQItem({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false);
+
   return (
-    <div
-      className="border border-zinc-800 rounded-2xl overflow-hidden"
-      style={{ transition: "border-color 0.3s ease" }}
-      onMouseEnter={(e) =>
-        (e.currentTarget.style.borderColor = "rgba(113,113,122,0.6)")
-      }
-      onMouseLeave={(e) =>
-        (e.currentTarget.style.borderColor = "rgb(39,39,42)")
-      }
-    >
+    <div className="border border-zinc-800 hover:border-zinc-700 rounded-2xl bg-zinc-950/60 transition-colors">
       <button
-        onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between p-6 text-left gap-4"
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        className="w-full flex items-center justify-between px-6 py-5 text-left gap-4"
       >
-        <span className="font-bold text-sm uppercase tracking-wider text-white">
+        <span className="font-semibold text-sm sm:text-base text-zinc-100 leading-snug">
           {q}
         </span>
         <FiChevronDown
-          className="text-amber-500 shrink-0"
-          style={{
-            transition: "transform 0.35s cubic-bezier(0.4,0,0.2,1)",
-            transform: open ? "rotate(180deg)" : "rotate(0deg)",
-          }}
+          className={`text-amber-500 w-5 h-5 shrink-0 transition-transform duration-300 ${
+            open ? "rotate-180" : "rotate-0"
+          }`}
         />
       </button>
+
       <div
-        style={{
-          maxHeight: open ? "300px" : "0",
-          overflow: "hidden",
-          transition: "max-height 0.4s cubic-bezier(0.4,0,0.2,1)",
-        }}
+        className={`grid transition-[grid-template-rows] duration-300 ease-out ${
+          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+        }`}
       >
-        <div className="px-6 pb-6 text-zinc-400 text-sm leading-relaxed border-t border-zinc-800/50 pt-4">
-          {a}
+        <div className="overflow-hidden">
+          <div className="px-6 pb-5 pt-3 text-zinc-400 text-sm leading-relaxed border-t border-zinc-800/70">
+            {a}
+          </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-// ─────────────────────────────────────────────
-// DASHBOARD IMAGE
-// ─────────────────────────────────────────────
-
-function DashboardImage() {
-  return (
-    <div
-      className="relative rounded-2xl overflow-hidden border border-zinc-700/60"
-      style={{
-        boxShadow:
-          "0 40px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(245,158,11,0.06)",
-        transition: "box-shadow 0.4s ease, transform 0.4s ease",
-      }}
-      onMouseEnter={(e) => {
-        (e.currentTarget as HTMLDivElement).style.transform =
-          "translateY(-4px) scale(1.01)";
-        (e.currentTarget as HTMLDivElement).style.boxShadow =
-          "0 60px 100px rgba(0,0,0,0.7), 0 0 0 1px rgba(245,158,11,0.15)";
-      }}
-      onMouseLeave={(e) => {
-        (e.currentTarget as HTMLDivElement).style.transform =
-          "translateY(0) scale(1)";
-        (e.currentTarget as HTMLDivElement).style.boxShadow =
-          "0 40px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(245,158,11,0.06)";
-      }}
-    >
-      <Image
-        src="/tela-dashboard.png"
-        alt="Dashboard do Vynce"
-        width={1280}
-        height={720}
-        className="w-full h-auto"
-        priority
-      />
-    </div>
-  );
-}
-
-// ─────────────────────────────────────────────
-// LAUNCH BANNER
-// ─────────────────────────────────────────────
-
-function LaunchBanner() {
-  const [visible, setVisible] = useState(true);
-  if (!visible) return null;
-  return (
-    <div
-      className="fixed top-0 w-full z-[60] flex items-center justify-center gap-3 px-6 py-2.5 text-[11px] font-black uppercase tracking-widest text-black"
-      style={{
-        background: "linear-gradient(90deg, #f59e0b, #fbbf24, #f59e0b)",
-        backgroundSize: "200% 100%",
-        animation: "shimmer 3s linear infinite",
-      }}
-    >
-      <FiTag className="w-3.5 h-3.5 shrink-0" />
-      <span>
-        🚀 Oferta de lançamento · 50% off em todos os planos · Por tempo
-        limitado
-      </span>
-      <button
-        onClick={() => setVisible(false)}
-        className="ml-2 opacity-60 hover:opacity-100 transition-opacity"
-        aria-label="Fechar"
-      >
-        <FiX className="w-3.5 h-3.5" />
-      </button>
-      <style>{`
-        @keyframes shimmer {
-          0% { background-position: 200% 0; }
-          100% { background-position: -200% 0; }
-        }
-      `}</style>
     </div>
   );
 }
@@ -417,409 +297,239 @@ function LaunchBanner() {
 // ─────────────────────────────────────────────
 
 export default function LandingPage() {
+  const [bannerVisible, setBannerVisible] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [navScrolled, setNavScrolled] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setNavScrolled(window.scrollY > 40);
+    const onScroll = () => setNavScrolled(window.scrollY > 24);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  const navLinks = [
+    { label: "Como funciona", href: "#como-funciona" },
+    { label: "Planos", href: "#precos" },
+    { label: "Dúvidas", href: "#faq" },
+  ];
+
+  const currentYear = new Date().getFullYear();
+
   return (
-    <div className="min-h-screen bg-black text-white font-sans selection:bg-amber-400/30">
-      <style>{`
-        @keyframes float {
-          0%, 100% { transform: translateY(0px) rotate(0deg); }
-          33% { transform: translateY(-8px) rotate(1deg); }
-          66% { transform: translateY(-4px) rotate(-1deg); }
-        }
-        @keyframes pulse-glow {
-          0%, 100% { opacity: 0.06; transform: scale(1); }
-          50% { opacity: 0.12; transform: scale(1.05); }
-        }
-        @keyframes badge-bounce {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(-3px); }
-        }
-        @keyframes spin-slow {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-        @keyframes ticker {
-          0% { transform: translateX(0); }
-          100% { transform: translateX(-50%); }
-        }
-        @keyframes hero-in {
-          from { opacity: 0; transform: translateY(24px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes card-hover-shimmer {
-          from { left: -100%; }
-          to { left: 200%; }
-        }
-        .animate-hero-1 { animation: hero-in 0.9s cubic-bezier(0.22,1,0.36,1) 0.1s both; }
-        .animate-hero-2 { animation: hero-in 0.9s cubic-bezier(0.22,1,0.36,1) 0.25s both; }
-        .animate-hero-3 { animation: hero-in 0.9s cubic-bezier(0.22,1,0.36,1) 0.4s both; }
-        .animate-hero-4 { animation: hero-in 0.9s cubic-bezier(0.22,1,0.36,1) 0.55s both; }
-        .animate-hero-5 { animation: hero-in 0.9s cubic-bezier(0.22,1,0.36,1) 0.7s both; }
-        .animate-hero-6 { animation: hero-in 0.9s cubic-bezier(0.22,1,0.36,1) 0.85s both; }
-        .card-shine {
-          position: relative;
-          overflow: hidden;
-        }
-        .card-shine::after {
-          content: '';
-          position: absolute;
-          top: 0;
-          left: -100%;
-          width: 60%;
-          height: 100%;
-          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.03), transparent);
-          transition: left 0.6s ease;
-        }
-        .card-shine:hover::after {
-          left: 200%;
-        }
-        .promo-badge {
-          animation: badge-bounce 2s ease-in-out infinite;
-        }
-      `}</style>
+    <div className="min-h-screen bg-zinc-950 text-zinc-100 font-sans selection:bg-amber-500/30">
+      {/* ── HEADER FIXO (BANNER + NAVBAR UNIFICADOS) ── */}
+      <header className="fixed top-0 inset-x-0 z-50">
+        {bannerVisible && (
+          <div className="bg-amber-500 text-zinc-950 px-4 py-2 text-xs font-semibold flex items-center justify-center gap-2 relative">
+            <FiTag className="w-3.5 h-3.5 shrink-0 hidden sm:block" />
+            <p className="text-center pr-6 sm:pr-0">
+              Oferta de lançamento: 50% de desconto nos planos mensais por tempo limitado.
+            </p>
+            <button
+              type="button"
+              onClick={() => setBannerVisible(false)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-black/10 transition-colors"
+              aria-label="Fechar aviso de lançamento"
+            >
+              <FiX className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
 
-      {/* ── LAUNCH BANNER ── */}
-      <LaunchBanner />
-
-      {/* ── NAVBAR ── */}
-      <header>
         <nav
-          className="fixed w-full z-50 border-b"
-          style={{
-            top: "40px",
-            background: navScrolled ? "rgba(0,0,0,0.92)" : "rgba(0,0,0,0.4)",
-            borderColor: navScrolled
-              ? "rgba(39,39,42,0.8)"
-              : "rgba(39,39,42,0.3)",
-            backdropFilter: "blur(20px)",
-            transition: "background 0.4s ease, border-color 0.4s ease",
-          }}
+          aria-label="Navegação principal"
+          className={`border-b transition-colors duration-300 backdrop-blur-xl ${
+            navScrolled
+              ? "bg-zinc-950/95 border-zinc-800/90"
+              : "bg-zinc-950/75 border-zinc-900/80"
+          }`}
         >
-          <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-            <div className="flex items-center gap-2.5 group cursor-pointer">
-              <div
-                className="w-9 h-9 bg-amber-500 rounded-lg flex items-center justify-center"
-                style={{
-                  transition: "transform 0.3s ease, box-shadow 0.3s ease",
-                }}
-                onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLDivElement).style.transform =
-                    "scale(1.1) rotate(-5deg)";
-                  (e.currentTarget as HTMLDivElement).style.boxShadow =
-                    "0 0 20px rgba(245,158,11,0.4)";
-                }}
-                onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLDivElement).style.transform =
-                    "scale(1) rotate(0deg)";
-                  (e.currentTarget as HTMLDivElement).style.boxShadow = "none";
-                }}
-              >
-                <FiCalendar className="text-white w-5 h-5" />
+          <div className="max-w-7xl mx-auto px-6 h-16 sm:h-18 flex items-center justify-between">
+            <Link href="/" className="flex items-center gap-2.5 group">
+              <div className="w-9 h-9 bg-amber-500 rounded-lg flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+                <FiCalendar className="text-zinc-950 w-5 h-5" />
               </div>
-              <span className="text-xl font-black tracking-tight">Vynce</span>
-            </div>
-            <div className="hidden md:flex items-center gap-10 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400">
-              {[
-                { label: "Como funciona", href: "#como-funciona" },
-                { label: "Preços", href: "#precos" },
-                { label: "FAQ", href: "#faq" },
-              ].map((link) => (
+              <span className="text-xl font-bold tracking-tight text-white">
+                Vynce
+              </span>
+            </Link>
+
+            {/* Menu Desktop */}
+            <div className="hidden md:flex items-center gap-8 text-sm font-medium text-zinc-400">
+              {navLinks.map((link) => (
                 <a
-                  key={link.label}
+                  key={link.href}
                   href={link.href}
-                  className="relative group"
-                  style={{ transition: "color 0.2s ease" }}
-                  onMouseEnter={(e) =>
-                    ((e.currentTarget as HTMLAnchorElement).style.color =
-                      "#f59e0b")
-                  }
-                  onMouseLeave={(e) =>
-                    ((e.currentTarget as HTMLAnchorElement).style.color = "")
-                  }
+                  className="hover:text-white transition-colors"
                 >
                   {link.label}
-                  <span
-                    className="absolute -bottom-1 left-0 h-px bg-amber-500"
-                    style={{
-                      width: "0%",
-                      transition: "width 0.3s ease",
-                    }}
-                    onMouseEnter={(e) =>
-                      ((e.currentTarget as HTMLSpanElement).style.width =
-                        "100%")
-                    }
-                  />
                 </a>
               ))}
+
+              <div className="flex items-center gap-3 pl-2">
+                <Link
+                  href="/login"
+                  className="text-zinc-200 hover:text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors"
+                >
+                  Entrar
+                </Link>
+                <Link
+                  href="/cadastrar"
+                  className="bg-amber-500 hover:bg-amber-400 text-zinc-950 px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors"
+                >
+                  Testar grátis
+                </Link>
+              </div>
+            </div>
+
+            {/* Botão Mobile */}
+            <div className="flex md:hidden items-center gap-2">
               <Link
                 href="/login"
-                className="bg-amber-500 text-white px-6 py-3 rounded-full font-black uppercase text-[10px] tracking-widest"
-                style={{
-                  transition:
-                    "background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease",
-                }}
-                onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLAnchorElement).style.background =
-                    "#fbbf24";
-                  (e.currentTarget as HTMLAnchorElement).style.transform =
-                    "scale(1.04)";
-                  (e.currentTarget as HTMLAnchorElement).style.boxShadow =
-                    "0 0 20px rgba(245,158,11,0.35)";
-                }}
-                onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLAnchorElement).style.background =
-                    "#f59e0b";
-                  (e.currentTarget as HTMLAnchorElement).style.transform =
-                    "scale(1)";
-                  (e.currentTarget as HTMLAnchorElement).style.boxShadow =
-                    "none";
-                }}
+                className="text-xs font-semibold text-zinc-200 px-3 py-2 rounded-lg border border-zinc-800 hover:bg-zinc-900 transition-colors"
               >
                 Entrar
               </Link>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                aria-expanded={mobileMenuOpen}
+                aria-label={mobileMenuOpen ? "Fechar menu" : "Abrir menu"}
+                className="p-2 rounded-lg text-zinc-300 hover:text-white hover:bg-zinc-900 transition-colors"
+              >
+                {mobileMenuOpen ? (
+                  <FiX className="w-5 h-5" />
+                ) : (
+                  <FiMenu className="w-5 h-5" />
+                )}
+              </button>
             </div>
           </div>
+
+          {/* Drawer Mobile */}
+          {mobileMenuOpen && (
+            <div className="md:hidden border-t border-zinc-800 bg-zinc-950 px-6 py-5 space-y-3">
+              {navLinks.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block py-2 text-sm font-medium text-zinc-300 hover:text-white transition-colors"
+                >
+                  {link.label}
+                </a>
+              ))}
+              <Link
+                href="/cadastrar"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block w-full text-center bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-sm py-3 rounded-xl transition-colors mt-2"
+              >
+                Começar 15 dias grátis
+              </Link>
+            </div>
+          )}
         </nav>
       </header>
 
       {/* ── HERO ── */}
-      <section className="relative pt-56 pb-32 px-6 overflow-hidden">
-        {/* Glow animado */}
+      <section className="relative pt-36 sm:pt-44 pb-20 sm:pb-28 px-6 overflow-hidden">
         <div
-          className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[500px] rounded-full -z-10"
+          aria-hidden="true"
+          className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[480px] rounded-full pointer-events-none"
           style={{
             background:
               "radial-gradient(ellipse, rgba(245,158,11,0.10) 0%, transparent 70%)",
-            animation: "pulse-glow 4s ease-in-out infinite",
           }}
         />
-        {/* Partículas decorativas */}
-        <div
-          className="absolute top-40 left-[8%] w-2 h-2 rounded-full bg-amber-500/30"
-          style={{ animation: "float 6s ease-in-out infinite" }}
-        />
-        <div
-          className="absolute top-60 right-[10%] w-1.5 h-1.5 rounded-full bg-amber-400/20"
-          style={{ animation: "float 8s ease-in-out 1s infinite" }}
-        />
-        <div
-          className="absolute bottom-24 left-[15%] w-1 h-1 rounded-full bg-amber-500/20"
-          style={{ animation: "float 7s ease-in-out 2s infinite" }}
-        />
 
-        <div className="max-w-5xl mx-auto text-center">
-          {/* Badge */}
-          <div className="animate-hero-1 inline-flex items-center gap-2 bg-amber-400/10 border border-amber-400/20 rounded-full px-4 py-2 text-amber-500 text-[10px] font-black uppercase tracking-widest mb-8">
-            <FiZap
-              className="w-3 h-3"
-              style={{ animation: "badge-bounce 1.5s ease-in-out infinite" }}
-            />
-            15 dias grátis · Sem burocracia
+        <div className="max-w-5xl mx-auto text-center relative">
+          <div className="inline-flex items-center gap-2 bg-amber-500/10 border border-amber-500/25 rounded-full px-4 py-1.5 text-amber-400 text-xs font-semibold mb-7">
+            <FiZap className="w-3.5 h-3.5" />
+            15 dias grátis para testar · Sem cartão de crédito
           </div>
 
-          {/* Headline */}
-          <h1 className="animate-hero-2 text-6xl md:text-8xl font-black mb-8 leading-[0.9] tracking-tighter">
-            Agendamento inteligente
-            <br />
-            <span className="text-amber-500">para quem vende serviço.</span>
+          <h1 className="text-4xl sm:text-6xl md:text-7xl font-extrabold text-white mb-6 leading-[1.05] tracking-tight">
+            Pare de gerenciar horários{" "}
+            <span className="text-amber-500">no WhatsApp e no caderno.</span>
           </h1>
 
-          <p className="animate-hero-3 text-zinc-400 text-lg md:text-xl max-w-2xl mx-auto mb-6 leading-relaxed font-medium">
-            Gestão completa de equipe, faturamento por profissional e um fluxo
-            de agendamento que pensa por você. Para qualquer negócio de
-            serviços.
+          <p className="text-zinc-400 text-base sm:text-xl max-w-2xl mx-auto mb-8 leading-relaxed">
+            Seu cliente escolhe o serviço e agenda sozinho pelo link da sua loja.
+            Você acompanha a agenda da equipe, evita encaixes impossíveis e vê
+            o faturamento real em um painel simples.
           </p>
 
-          {/* Segmentos */}
-          <div className="animate-hero-4 flex flex-wrap items-center justify-center gap-2 mb-12">
-            {segments.map((s, i) => (
+          {/* Segmentos atendidos */}
+          <div className="flex flex-wrap items-center justify-center gap-2 mb-10">
+            {segments.map((segment) => (
               <span
-                key={i}
-                className="inline-flex items-center gap-1.5 bg-zinc-900 border border-zinc-800 text-zinc-400 text-[11px] font-bold px-3 py-1.5 rounded-full"
-                style={{
-                  transition:
-                    "border-color 0.2s ease, color 0.2s ease, transform 0.2s ease",
-                  animationDelay: `${i * 80}ms`,
-                }}
-                onMouseEnter={(e) => {
-                  const el = e.currentTarget as HTMLSpanElement;
-                  el.style.borderColor = "rgba(245,158,11,0.4)";
-                  el.style.color = "#f59e0b";
-                  el.style.transform = "translateY(-2px)";
-                }}
-                onMouseLeave={(e) => {
-                  const el = e.currentTarget as HTMLSpanElement;
-                  el.style.borderColor = "";
-                  el.style.color = "";
-                  el.style.transform = "";
-                }}
+                key={segment}
+                className="bg-zinc-900/90 border border-zinc-800 text-zinc-300 text-xs font-medium px-3.5 py-1.5 rounded-lg"
               >
-                <span>{s.icon}</span> {s.label}
+                {segment}
               </span>
             ))}
           </div>
 
           {/* CTAs */}
-          <div className="animate-hero-5 flex flex-col sm:flex-row items-center justify-center gap-4">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
             <Link
               href="/cadastrar"
-              className="w-full sm:w-auto bg-amber-500 text-white font-black px-12 py-5 rounded-2xl uppercase text-xs flex items-center justify-center gap-3"
-              style={{
-                transition:
-                  "background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease",
-                boxShadow: "0 0 0 rgba(245,158,11,0)",
-              }}
-              onMouseEnter={(e) => {
-                const el = e.currentTarget as HTMLAnchorElement;
-                el.style.background = "#fbbf24";
-                el.style.transform = "scale(1.05) translateY(-2px)";
-                el.style.boxShadow = "0 16px 40px rgba(245,158,11,0.35)";
-              }}
-              onMouseLeave={(e) => {
-                const el = e.currentTarget as HTMLAnchorElement;
-                el.style.background = "#f59e0b";
-                el.style.transform = "scale(1) translateY(0)";
-                el.style.boxShadow = "0 0 0 rgba(245,158,11,0)";
-              }}
+              className="w-full sm:w-auto bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold px-8 py-4 rounded-xl text-sm flex items-center justify-center gap-2.5 transition-all shadow-lg shadow-amber-500/15"
             >
-              Cadastrar-se <FiArrowRight />
+              Começar teste grátis <FiArrowRight className="w-4 h-4" />
             </Link>
             <a
               href="#como-funciona"
-              className="w-full sm:w-auto bg-zinc-900 border border-zinc-800 text-white font-black px-12 py-5 rounded-2xl uppercase text-xs flex items-center justify-center gap-2"
-              style={{
-                transition:
-                  "background 0.2s ease, border-color 0.2s ease, transform 0.2s ease",
-              }}
-              onMouseEnter={(e) => {
-                const el = e.currentTarget as HTMLAnchorElement;
-                el.style.background = "rgb(39,39,42)";
-                el.style.borderColor = "rgba(113,113,122,0.6)";
-                el.style.transform = "translateY(-2px)";
-              }}
-              onMouseLeave={(e) => {
-                const el = e.currentTarget as HTMLAnchorElement;
-                el.style.background = "";
-                el.style.borderColor = "";
-                el.style.transform = "";
-              }}
+              className="w-full sm:w-auto bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-100 font-semibold px-8 py-4 rounded-xl text-sm flex items-center justify-center gap-2 transition-colors"
             >
-              <FiLayers className="w-4 h-4" /> Ver como funciona
+              Ver como funciona
             </a>
           </div>
-
-          {/* Scroll indicator */}
-          <div
-            className="animate-hero-6 mt-16 flex flex-col items-center gap-2 text-zinc-600"
-            style={{
-              animation: "hero-in 0.9s cubic-bezier(0.22,1,0.36,1) 0.85s both",
-            }}
-          >
-            <div
-              className="w-px h-10 bg-gradient-to-b from-transparent to-zinc-700"
-              style={{ animation: "float 2s ease-in-out infinite" }}
-            />
-            <span className="text-[9px] uppercase tracking-widest font-black">
-              scroll
-            </span>
-          </div>
         </div>
       </section>
 
-      {/* ── SOCIAL PROOF BAR ── */}
-      <section className="py-8 px-6 border-y border-zinc-900 bg-zinc-900/30 overflow-hidden">
-        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-8 sm:gap-16">
-          <StatCounter
-            value={300}
-            prefix="+"
-            label="Negócios ativos"
-            accent
-            delay={0}
-          />
-          <div className="hidden sm:block w-px h-10 bg-zinc-800" />
-          <FadeUp delay={100} className="text-center">
-            <p className="text-3xl font-black tracking-tighter text-white">
-              Multi-tenant
-            </p>
-            <p className="text-zinc-500 text-[10px] uppercase font-black tracking-widest mt-1">
-              Dados 100% isolados
-            </p>
-          </FadeUp>
-          <div className="hidden sm:block w-px h-10 bg-zinc-800" />
-          <StatCounter
-            value={15000}
-            prefix="+"
-            suffix="/mês"
-            label="Agendamentos/mês"
-            accent
-            delay={150}
-          />
-          <div className="hidden sm:block w-px h-10 bg-zinc-800" />
-          <FadeUp delay={200} className="text-center">
-            <p className="text-3xl font-black tracking-tighter text-white">
-              15 dias
-            </p>
-            <p className="text-zinc-500 text-[10px] uppercase font-black tracking-widest mt-1">
-              Grátis pra testar
-            </p>
-          </FadeUp>
+      {/* ── FAIXA DE DIFERENCIAIS REAIS ── */}
+      <section className="py-10 px-6 border-y border-zinc-900 bg-zinc-900/30">
+        <div className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+          {highlights.map((item, i) => (
+            <FadeUp key={item.value} delay={i * 70} className="text-center">
+              <p
+                className={`text-xl font-bold tracking-tight ${
+                  item.accent ? "text-amber-500" : "text-white"
+                }`}
+              >
+                {item.value}
+              </p>
+              <p className="text-zinc-400 text-xs mt-1.5">{item.label}</p>
+            </FadeUp>
+          ))}
         </div>
       </section>
 
-      {/* ── PROBLEMA ── */}
-      <section className="py-24 px-6 border-t border-zinc-900">
+      {/* ── PROBLEMA REAL ── */}
+      <section className="py-20 sm:py-24 px-6">
         <div className="max-w-7xl mx-auto">
-          <FadeUp className="mb-16 text-center">
-            <h2 className="text-zinc-500 font-black uppercase text-xs tracking-[0.3em] mb-4">
-              O problema
+          <FadeUp className="mb-14 text-center max-w-2xl mx-auto">
+            <p className="text-amber-500 font-semibold text-xs uppercase tracking-widest mb-3">
+              Rotina real
+            </p>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white">
+              O que faz um negócio perder dinheiro todo dia
             </h2>
-            <h3 className="text-4xl md:text-5xl font-black tracking-tighter">
-              Gestão no improviso
-              <br />
-              <span className="text-red-400">custa caro.</span>
-            </h3>
           </FadeUp>
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {problems.map((p, i) => (
-              <FadeUp key={i} delay={i * 120} className="card-shine">
-                <div
-                  className="bg-zinc-900/20 border border-zinc-800 p-8 rounded-3xl h-full"
-                  style={{
-                    transition:
-                      "border-color 0.3s ease, transform 0.3s ease, background 0.3s ease",
-                  }}
-                  onMouseEnter={(e) => {
-                    const el = e.currentTarget as HTMLDivElement;
-                    el.style.borderColor = "rgba(239,68,68,0.25)";
-                    el.style.transform = "translateY(-6px)";
-                    el.style.background = "rgba(239,68,68,0.04)";
-                  }}
-                  onMouseLeave={(e) => {
-                    const el = e.currentTarget as HTMLDivElement;
-                    el.style.borderColor = "";
-                    el.style.transform = "";
-                    el.style.background = "";
-                  }}
-                >
-                  <div
-                    className="w-12 h-12 bg-red-500/10 rounded-xl flex items-center justify-center mb-6 text-red-400"
-                    style={{
-                      transition: "transform 0.3s ease, background 0.3s ease",
-                    }}
-                  >
+              <FadeUp key={p.title} delay={i * 100}>
+                <div className="bg-zinc-900/40 border border-zinc-800 hover:border-red-500/30 p-7 rounded-2xl h-full transition-colors">
+                  <div className="w-11 h-11 bg-red-500/10 rounded-xl flex items-center justify-center mb-5 text-red-400">
                     {p.icon}
                   </div>
-                  <h4 className="text-lg font-black uppercase mb-3 tracking-tight">
+                  <h3 className="text-lg font-bold text-white mb-2.5">
                     {p.title}
-                  </h4>
-                  <p className="text-zinc-500 text-sm leading-relaxed">
+                  </h3>
+                  <p className="text-zinc-400 text-sm leading-relaxed">
                     {p.desc}
                   </p>
                 </div>
@@ -832,69 +542,29 @@ export default function LandingPage() {
       {/* ── COMO FUNCIONA ── */}
       <section
         id="como-funciona"
-        className="py-24 px-6 border-t border-zinc-900 bg-zinc-900/20"
+        className="py-20 sm:py-24 px-6 border-t border-zinc-900 bg-zinc-900/20"
       >
         <div className="max-w-7xl mx-auto">
-          <FadeUp className="mb-16 text-center">
-            <h2 className="text-zinc-500 font-black uppercase text-xs tracking-[0.3em] mb-4">
-              Módulo administrativo
+          <FadeUp className="mb-14 text-center max-w-2xl mx-auto">
+            <p className="text-amber-500 font-semibold text-xs uppercase tracking-widest mb-3">
+              Painel administrativo
+            </p>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white">
+              Tudo o que sua equipe precisa, sem tela complicada
             </h2>
-            <h3 className="text-4xl md:text-5xl font-black tracking-tighter">
-              Gerencie seu negócio
-              <br />
-              <span className="text-amber-500">sem esforço.</span>
-            </h3>
           </FadeUp>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[
-              {
-                icon: <FiGrid className="text-amber-500 w-6 h-6" />,
-                title: "Serviços customizados",
-                desc: "Crie, edite e organize seu catálogo. Defina nome, preço e a duração exata de cada serviço para alimentar nossa inteligência de agenda.",
-              },
-              {
-                icon: <FiUsers className="text-amber-500 w-6 h-6" />,
-                title: "Equipe e vínculos",
-                desc: "Cadastre profissionais com acessos individuais e vincule serviços específicos a cada um. Cada profissional só aparece nos serviços que realmente faz.",
-              },
-              {
-                icon: <FiShield className="text-amber-500 w-6 h-6" />,
-                title: "Controle de folgas",
-                desc: "Bloqueie horários por profissional — dia todo ou período parcial. A agenda trava automaticamente e o cliente não vê horários indisponíveis.",
-              },
-            ].map((card, i) => (
-              <FadeUp key={i} delay={i * 130} className="card-shine">
-                <div
-                  className="bg-zinc-900/40 border border-zinc-800 p-8 rounded-3xl h-full"
-                  style={{
-                    transition:
-                      "border-color 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease",
-                  }}
-                  onMouseEnter={(e) => {
-                    const el = e.currentTarget as HTMLDivElement;
-                    el.style.borderColor = "rgba(245,158,11,0.3)";
-                    el.style.transform = "translateY(-6px)";
-                    el.style.boxShadow = "0 20px 50px rgba(245,158,11,0.05)";
-                  }}
-                  onMouseLeave={(e) => {
-                    const el = e.currentTarget as HTMLDivElement;
-                    el.style.borderColor = "";
-                    el.style.transform = "";
-                    el.style.boxShadow = "";
-                  }}
-                >
-                  <div
-                    className="w-12 h-12 bg-amber-400/10 rounded-xl flex items-center justify-center mb-6"
-                    style={{
-                      transition: "background 0.3s ease, transform 0.3s ease",
-                    }}
-                  >
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {adminFeatures.map((card, i) => (
+              <FadeUp key={card.title} delay={i * 100}>
+                <div className="bg-zinc-900/50 border border-zinc-800 hover:border-amber-500/30 p-7 rounded-2xl h-full transition-colors">
+                  <div className="w-11 h-11 bg-amber-500/10 rounded-xl flex items-center justify-center mb-5">
                     {card.icon}
                   </div>
-                  <h4 className="text-xl font-black uppercase mb-4 tracking-tight">
+                  <h3 className="text-lg font-bold text-white mb-2.5">
                     {card.title}
-                  </h4>
-                  <p className="text-zinc-500 text-sm leading-relaxed">
+                  </h3>
+                  <p className="text-zinc-400 text-sm leading-relaxed">
                     {card.desc}
                   </p>
                 </div>
@@ -904,53 +574,57 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── DASHBOARD ── */}
-      <section className="py-24 px-6 border-t border-zinc-900">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row gap-16 items-center">
-          <FadeIn delay={0} className="flex-1 w-full">
-            <DashboardImage />
-          </FadeIn>
-          <FadeUp delay={200} className="flex-1">
-            <h3 className="text-4xl font-black tracking-tighter mb-6">
-              Dashboard <span className="text-amber-500">poderoso.</span>
-            </h3>
-            <p className="text-zinc-400 leading-relaxed mb-8">
-              O dono visualiza faturamento total, ocupação por profissional e
-              todos os agendamentos do período. Cada profissional acessa apenas
-              a própria agenda — sem acesso a dados do negócio.
+      {/* ── DASHBOARD SHOWCASE ── */}
+      <section className="py-20 sm:py-24 px-6 border-t border-zinc-900">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
+          <FadeUp className="lg:col-span-7">
+            <div className="rounded-2xl overflow-hidden border border-zinc-800 shadow-2xl shadow-black/60 bg-zinc-900">
+              <Image
+                src="/tela-dashboard.png"
+                alt="Painel financeiro e de agendamentos do Vynce"
+                width={1280}
+                height={720}
+                className="w-full h-auto"
+                priority
+              />
+            </div>
+          </FadeUp>
+
+          <FadeUp delay={150} className="lg:col-span-5">
+            <p className="text-amber-500 font-semibold text-xs uppercase tracking-widest mb-3">
+              Controle em tempo real
+            </p>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white mb-5">
+              Números claros para quem decide, agenda limpa para quem atende.
+            </h2>
+            <p className="text-zinc-400 text-sm sm:text-base leading-relaxed mb-7">
+              O dono acompanha faturamento por período, taxa de ocupação e todos
+              os atendimentos da unidade. Cada profissional acessa apenas os
+              próprios horários — sem acesso ao caixa ou a dados dos colegas.
             </p>
             <ul className="space-y-4">
               {[
                 {
-                  icon: <FiActivity />,
-                  text: "Status em tempo real — pendente, finalizado, faltou",
+                  icon: <FiActivity className="w-4 h-4" />,
+                  text: "Atualização de status na hora: pendente, concluído ou faltou",
                 },
                 {
-                  icon: <FiTrendingUp />,
-                  text: "Métricas de ocupação total e por profissional",
+                  icon: <FiTrendingUp className="w-4 h-4" />,
+                  text: "Ocupação calculada com base nas horas realmente trabalhadas",
                 },
                 {
-                  icon: <FiBarChart2 />,
-                  text: "Faturamento filtrável por período e por profissional",
+                  icon: <FiBarChart2 className="w-4 h-4" />,
+                  text: "Faturamento filtrado por data e por profissional",
                 },
-              ].map((item, i) => (
+              ].map((item) => (
                 <li
-                  key={i}
-                  className="flex items-center gap-3 text-sm font-bold uppercase tracking-wider text-zinc-300"
-                  style={{
-                    opacity: 0,
-                    animation: `hero-in 0.6s ease ${300 + i * 120}ms both`,
-                  }}
+                  key={item.text}
+                  className="flex items-start gap-3 text-sm font-medium text-zinc-200"
                 >
-                  <span
-                    className="text-amber-500 shrink-0 w-9 h-9 bg-amber-500/10 rounded-lg flex items-center justify-center"
-                    style={{
-                      transition: "transform 0.2s ease, background 0.2s ease",
-                    }}
-                  >
+                  <span className="text-amber-500 shrink-0 w-8 h-8 bg-amber-500/10 rounded-lg flex items-center justify-center mt-0.5">
                     {item.icon}
                   </span>
-                  {item.text}
+                  <span className="pt-1">{item.text}</span>
                 </li>
               ))}
             </ul>
@@ -958,194 +632,144 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── AGENDAMENTO INTELIGENTE ── */}
-      <section className="py-24 px-6 border-t border-zinc-900 bg-zinc-900/20">
-        <FadeUp className="max-w-4xl mx-auto text-center mb-20">
-          <h3 className="text-4xl md:text-6xl font-black tracking-tighter mb-6">
-            Agenda com <span className="text-amber-500">cérebro.</span>
-          </h3>
-          <p className="text-zinc-500 text-lg leading-relaxed">
-            Nada de horários encavalados. O sistema calcula o tempo do serviço
-            contra o espaço livre do profissional. Se não cabe, não aparece.
-            Simples assim.
+      {/* ── AGENDAMENTO POR DURAÇÃO + PORTAL DO CLIENTE ── */}
+      <section className="py-20 sm:py-24 px-6 border-t border-zinc-900 bg-zinc-900/20">
+        <FadeUp className="max-w-3xl mx-auto text-center mb-14">
+          <p className="text-amber-500 font-semibold text-xs uppercase tracking-widest mb-3">
+            Experiência de quem agenda
+          </p>
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white mb-4">
+            Agendamento que respeita a duração de cada serviço
+          </h2>
+          <p className="text-zinc-400 text-base sm:text-lg leading-relaxed">
+            Nada de grade engessada de 30 em 30 minutos. O sistema lê o tempo do
+            serviço e compara com as janelas reais do profissional.
           </p>
         </FadeUp>
-        <div className="grid md:grid-cols-2 gap-8 max-w-7xl mx-auto">
-          {[
-            {
-              icon: <FiClock className="text-amber-500 w-10 h-10 mb-6" />,
-              title: "Cálculo de slot real",
-              desc: "O profissional tem 15 minutos livres. O cliente escolha um serviço de 30 min. O sistema identifica a falta de espaço e remove esse horário das opções — o profissional nunca atrasa, o cliente nunca espera.",
-              delay: 0,
-            },
-            {
-              icon: <FiSmartphone className="text-amber-500 w-10 h-10 mb-6" />,
-              title: "Portal do cliente",
-              desc: "O cliente acessa pelo celular, digita o telefone e vê todo o histórico. Pode editar ou cancelar o próprio agendamento sem precisar de login — sem atrito, sem app para baixar.",
-              delay: 150,
-            },
-          ].map((card, i) => (
-            <FadeUp key={i} delay={card.delay} className="card-shine">
-              <div
-                className="bg-zinc-900/30 border border-zinc-800 p-10 rounded-3xl h-full"
-                style={{
-                  transition:
-                    "border-color 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease",
-                }}
-                onMouseEnter={(e) => {
-                  const el = e.currentTarget as HTMLDivElement;
-                  el.style.borderColor = "rgba(245,158,11,0.3)";
-                  el.style.transform = "translateY(-6px)";
-                  el.style.boxShadow = "0 24px 60px rgba(245,158,11,0.06)";
-                }}
-                onMouseLeave={(e) => {
-                  const el = e.currentTarget as HTMLDivElement;
-                  el.style.borderColor = "";
-                  el.style.transform = "";
-                  el.style.boxShadow = "";
-                }}
-              >
-                {card.icon}
-                <h4 className="text-2xl font-black uppercase mb-4">
-                  {card.title}
-                </h4>
-                <p className="text-zinc-500 text-sm leading-relaxed">
-                  {card.desc}
-                </p>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-6xl mx-auto">
+          <FadeUp>
+            <div className="bg-zinc-900/50 border border-zinc-800 p-8 sm:p-10 rounded-2xl h-full">
+              <div className="w-12 h-12 bg-amber-500/10 rounded-xl flex items-center justify-center mb-6 text-amber-500">
+                <FiClock className="w-6 h-6" />
               </div>
-            </FadeUp>
-          ))}
+              <h3 className="text-xl font-bold text-white mb-3">
+                Encaixe real, sem atrasos
+              </h3>
+              <p className="text-zinc-400 text-sm leading-relaxed">
+                O profissional tem apenas 20 minutos livres antes do próximo
+                atendimento e o cliente escolhe um serviço de 40 minutos. O
+                sistema identifica a falta de espaço e oculta aquele horário —
+                evitando correria e atraso no restante do dia.
+              </p>
+            </div>
+          </FadeUp>
+
+          <FadeUp delay={120}>
+            <div className="bg-zinc-900/50 border border-zinc-800 p-8 sm:p-10 rounded-2xl h-full">
+              <div className="w-12 h-12 bg-amber-500/10 rounded-xl flex items-center justify-center mb-6 text-amber-500">
+                <FiSmartphone className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-bold text-white mb-3">
+                Portal do cliente sem senha
+              </h3>
+              <p className="text-zinc-400 text-sm leading-relaxed">
+                Pelo celular mesmo, o cliente informa o número de telefone para
+                ver agendamentos futuros e passados. Precisou trocar o horário ou
+                cancelar? Ele mesmo resolve em segundos, liberando a vaga na sua
+                agenda automaticamente.
+              </p>
+            </div>
+          </FadeUp>
         </div>
       </section>
 
-      {/* ── PREÇOS ── */}
-      <section id="precos" className="py-24 px-6 border-t border-zinc-900">
+      {/* ── PLANOS E PREÇOS ── */}
+      <section id="precos" className="py-20 sm:py-24 px-6 border-t border-zinc-900">
         <div className="max-w-7xl mx-auto">
-          <FadeUp className="mb-16 text-center">
-            <h2 className="text-zinc-500 font-black uppercase text-xs tracking-[0.3em] mb-4">
+          <FadeUp className="mb-12 text-center">
+            <p className="text-amber-500 font-semibold text-xs uppercase tracking-widest mb-3">
               Planos
+            </p>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white mb-3">
+              Preços claros, sem surpresa
             </h2>
-            <h3 className="text-4xl md:text-5xl font-black tracking-tighter mb-4">
-              Simples e <span className="text-amber-500">transparente.</span>
-            </h3>
-            <p className="text-zinc-500 text-sm">
-              Pagamento manual · Sem cartão de crédito · 15 dias grátis
+            <p className="text-zinc-400 text-sm">
+              15 dias grátis para testar · Sem cartão de crédito · Sem fidelidade
             </p>
           </FadeUp>
 
-          {/* Promo faixa */}
-          <FadeUp delay={100} className="mb-8">
-            <div
-              className="max-w-2xl mx-auto flex items-center justify-center gap-3 border border-amber-400/30 rounded-2xl px-6 py-4 text-sm font-bold text-amber-400"
-              style={{
-                background:
-                  "linear-gradient(135deg, rgba(245,158,11,0.06), rgba(245,158,11,0.02))",
-              }}
-            >
-              <FiTag className="w-4 h-4 shrink-0" />
+          <FadeUp delay={80} className="mb-12">
+            <div className="max-w-2xl mx-auto flex items-center justify-center gap-3 border border-amber-500/30 bg-amber-500/10 rounded-xl px-5 py-3.5 text-xs sm:text-sm text-amber-200">
+              <FiTag className="w-4 h-4 shrink-0 text-amber-400" />
               <span>
-                🚀{" "}
-                <span className="font-black text-amber-500">
-                  Oferta de lançamento:
-                </span>{" "}
-                todos os planos com{" "}
-                <span className="text-white font-black">50% de desconto</span>.
-                O preço cheio volta em breve.
+                <strong className="text-amber-400">Oferta de lançamento:</strong>{" "}
+                todos os planos com <strong className="text-white">50% de desconto</strong>.
+                O preço padrão volta após as primeiras adesões.
               </span>
             </div>
           </FadeUp>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
             {plans.map((plan, i) => (
-              <FadeUp key={i} delay={i * 120}>
+              <FadeUp key={plan.name} delay={i * 100} className="flex">
                 <div
-                  className={`relative rounded-3xl p-8 border flex flex-col card-shine ${
+                  className={`relative w-full rounded-2xl p-7 sm:p-8 border flex flex-col transition-transform duration-200 hover:-translate-y-1 ${
                     plan.highlight
-                      ? "bg-amber-500 border-amber-400 text-black md:-mt-4"
-                      : "bg-zinc-900/30 border-zinc-800 text-white"
+                      ? "bg-amber-500 border-amber-400 text-zinc-950 shadow-2xl shadow-amber-500/15"
+                      : "bg-zinc-900/50 border-zinc-800 text-white hover:border-zinc-700"
                   }`}
-                  style={{
-                    transition:
-                      "transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease",
-                    boxShadow: plan.highlight
-                      ? "0 20px 60px rgba(245,158,11,0.2)"
-                      : "none",
-                  }}
-                  onMouseEnter={(e) => {
-                    const el = e.currentTarget as HTMLDivElement;
-                    el.style.transform = "translateY(-6px)";
-                    el.style.boxShadow = plan.highlight
-                      ? "0 30px 80px rgba(245,158,11,0.35)"
-                      : "0 20px 60px rgba(245,158,11,0.08)";
-                    if (!plan.highlight)
-                      el.style.borderColor = "rgba(113,113,122,0.6)";
-                  }}
-                  onMouseLeave={(e) => {
-                    const el = e.currentTarget as HTMLDivElement;
-                    el.style.transform = plan.highlight ? "" : "";
-                    el.style.boxShadow = plan.highlight
-                      ? "0 20px 60px rgba(245,158,11,0.2)"
-                      : "none";
-                    if (!plan.highlight) el.style.borderColor = "";
-                  }}
                 >
                   {plan.highlight && (
-                    <div className="absolute -top-6 left-1/2 pt-12 -translate-x-1/2 bg-black text-amber-500 text-[10px] font-black uppercase tracking-widest px-4 py-1.5 rounded-full border border-amber-400/30 whitespace-nowrap">
-                      Mais popular
-                    </div>
+                    <span className="absolute -top-3 left-6 bg-zinc-950 text-amber-400 text-[11px] font-semibold px-3 py-1 rounded-full border border-amber-400/40">
+                      Mais escolhido
+                    </span>
                   )}
 
-                  {/* Promo badge */}
-                  <div className="absolute -top-3 right-4 promo-badge">
-                    <div
-                      className={`relative rounded-3xl p-8 border flex flex-col card-shine ${
-                        plan.highlight
-                          ? "bg-amber-500 border-amber-400 text-black md:-mt-4 pt-12"
-                          : "bg-zinc-900/30 border-zinc-800 text-white"
-                      }`}
-                    >
-                      50% off
-                    </div>
-                  </div>
+                  <span
+                    className={`absolute top-6 right-6 text-[11px] font-bold px-2.5 py-1 rounded-md tabular-nums ${
+                      plan.highlight
+                        ? "bg-zinc-950/15 text-zinc-950"
+                        : "bg-amber-500/15 text-amber-400"
+                    }`}
+                  >
+                    -50%
+                  </span>
 
                   <div className="mb-6">
-                    <h4
-                      className={`text-xs font-black uppercase tracking-widest mb-3 ${
-                        plan.highlight ? "text-black/60" : "text-zinc-500"
+                    <h3
+                      className={`text-sm font-bold uppercase tracking-wider mb-3 ${
+                        plan.highlight ? "text-zinc-950/75" : "text-zinc-400"
                       }`}
                     >
                       {plan.name}
-                    </h4>
+                    </h3>
 
-                    {/* Preço com promo */}
-                    <div className="mb-2">
-                      {/* Preço original riscado */}
+                    <div className="mb-3 tabular-nums">
                       <div className="flex items-center gap-2 mb-1">
                         <span
-                          className={`text-sm font-bold line-through ${
-                            plan.highlight ? "text-black/40" : "text-zinc-600"
+                          className={`text-sm font-medium line-through ${
+                            plan.highlight ? "text-zinc-950/55" : "text-zinc-500"
                           }`}
                         >
-                          R$ {plan.price.toFixed(2).replace(".", ",")}
+                          {formatBRL(plan.price)}
                         </span>
                         <span
-                          className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                            plan.highlight
-                              ? "bg-black/15 text-black/70"
-                              : "bg-amber-500/15 text-amber-500"
+                          className={`text-[11px] font-medium ${
+                            plan.highlight ? "text-zinc-950/70" : "text-zinc-500"
                           }`}
                         >
-                          preço normal
+                          preço padrão
                         </span>
                       </div>
-                      {/* Preço promo */}
-                      <div className="flex items-end gap-1">
-                        <span className="text-4xl font-black tracking-tighter">
-                          R$ {plan.promoPrice.toFixed(2).replace(".", ",")}
+
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-4xl font-extrabold tracking-tight">
+                          {formatBRL(plan.promoPrice)}
                         </span>
                         <span
-                          className={`text-sm font-bold mb-1 ${
-                            plan.highlight ? "text-black/60" : "text-zinc-500"
+                          className={`text-sm font-medium ${
+                            plan.highlight ? "text-zinc-950/75" : "text-zinc-400"
                           }`}
                         >
                           /mês
@@ -1155,75 +779,47 @@ export default function LandingPage() {
 
                     <p
                       className={`text-sm leading-relaxed ${
-                        plan.highlight ? "text-black/70" : "text-zinc-500"
+                        plan.highlight ? "text-zinc-950/80" : "text-zinc-400"
                       }`}
                     >
                       {plan.desc}
                     </p>
                   </div>
 
-                  <ul className="space-y-2.5 mb-6 flex-1">
-                    {plan.features.map((f, j) => (
-                      <li
-                        key={j}
-                        className="flex items-center gap-3 text-sm font-bold"
-                        style={{
-                          transition: "transform 0.2s ease",
-                        }}
-                        onMouseEnter={(e) =>
-                          ((e.currentTarget as HTMLLIElement).style.transform =
-                            "translateX(4px)")
-                        }
-                        onMouseLeave={(e) =>
-                          ((e.currentTarget as HTMLLIElement).style.transform =
-                            "")
-                        }
-                      >
+                  <ul className="space-y-3 mb-8 flex-1">
+                    {plan.features.map((f) => (
+                      <li key={f} className="flex items-start gap-2.5 text-sm font-medium">
                         <FiCheck
-                          className={`shrink-0 w-4 h-4 ${
-                            plan.highlight ? "text-white" : "text-amber-500"
+                          className={`shrink-0 w-4 h-4 mt-0.5 ${
+                            plan.highlight ? "text-zinc-950" : "text-amber-500"
                           }`}
                         />
-                        {f}
+                        <span>{f}</span>
                       </li>
                     ))}
-                    {plan.notIncluded.map((f, j) => (
+
+                    {plan.notIncluded.map((f) => (
                       <li
-                        key={`no-${j}`}
-                        className={`flex items-center gap-3 text-sm line-through ${
-                          plan.highlight ? "text-amber-300/40" : "text-zinc-600"
+                        key={f}
+                        className={`flex items-start gap-2.5 text-sm ${
+                          plan.highlight
+                            ? "text-zinc-950/45 line-through"
+                            : "text-zinc-500 line-through"
                         }`}
                       >
-                        <FiX className="shrink-0 w-4 h-4 opacity-30" />
-                        {f}
+                        <FiX className="shrink-0 w-4 h-4 mt-0.5 opacity-60" />
+                        <span>{f}</span>
                       </li>
                     ))}
                   </ul>
 
                   <Link
                     href="/cadastrar"
-                    className={`w-full py-4 rounded-2xl font-black uppercase text-xs text-center block ${
+                    className={`w-full py-3.5 rounded-xl font-semibold text-sm text-center block transition-colors ${
                       plan.highlight
-                        ? "bg-white text-amber-600"
-                        : "bg-amber-500 text-white"
+                        ? "bg-zinc-950 hover:bg-zinc-900 text-amber-400"
+                        : "bg-amber-500 hover:bg-amber-400 text-zinc-950"
                     }`}
-                    style={{
-                      transition:
-                        "transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease",
-                    }}
-                    onMouseEnter={(e) => {
-                      const el = e.currentTarget as HTMLAnchorElement;
-                      el.style.transform = "scale(1.03)";
-                      el.style.boxShadow = "0 8px 24px rgba(0,0,0,0.2)";
-                      if (plan.highlight) el.style.background = "#fef9c3";
-                      else el.style.background = "#fbbf24";
-                    }}
-                    onMouseLeave={(e) => {
-                      const el = e.currentTarget as HTMLAnchorElement;
-                      el.style.transform = "";
-                      el.style.boxShadow = "";
-                      el.style.background = "";
-                    }}
                   >
                     {plan.cta}
                   </Link>
@@ -1232,12 +828,10 @@ export default function LandingPage() {
             ))}
           </div>
 
-          {/* Nota sobre preço futuro */}
-          <FadeUp delay={400} className="mt-8 text-center">
-            <p className="text-zinc-600 text-xs font-bold uppercase tracking-wider">
-              ⚠️ Os preços promocionais são válidos apenas durante o período de
-              lançamento. Ao atingir os primeiros clientes, os valores retornam
-              ao normal.
+          <FadeUp delay={200} className="mt-8 text-center">
+            <p className="text-zinc-500 text-xs max-w-xl mx-auto leading-relaxed">
+              Os valores promocionais valem durante o período de lançamento, antes
+              do retorno à tabela padrão.
             </p>
           </FadeUp>
         </div>
@@ -1246,20 +840,21 @@ export default function LandingPage() {
       {/* ── FAQ ── */}
       <section
         id="faq"
-        className="py-24 px-6 border-t border-zinc-900 bg-zinc-900/20"
+        className="py-20 sm:py-24 px-6 border-t border-zinc-900 bg-zinc-900/20"
       >
         <div className="max-w-3xl mx-auto">
-          <FadeUp className="mb-16 text-center">
-            <h2 className="text-zinc-500 font-black uppercase text-xs tracking-[0.3em] mb-4">
-              Dúvidas
+          <FadeUp className="mb-12 text-center">
+            <p className="text-amber-500 font-semibold text-xs uppercase tracking-widest mb-3">
+              Dúvidas frequentes
+            </p>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
+              Perguntas sobre o sistema
             </h2>
-            <h3 className="text-4xl md:text-5xl font-black tracking-tighter">
-              Perguntas <span className="text-amber-500">frequentes.</span>
-            </h3>
           </FadeUp>
+
           <div className="space-y-3">
             {faqs.map((f, i) => (
-              <FadeUp key={i} delay={i * 60}>
+              <FadeUp key={f.q} delay={i * 50}>
                 <FAQItem q={f.q} a={f.a} />
               </FadeUp>
             ))}
@@ -1268,99 +863,65 @@ export default function LandingPage() {
       </section>
 
       {/* ── CTA FINAL ── */}
-      <section className="py-32 px-6 border-t border-zinc-900 text-center relative overflow-hidden">
+      <section className="py-24 sm:py-32 px-6 border-t border-zinc-900 text-center relative overflow-hidden">
         <div
-          className="absolute inset-0 pointer-events-none"
-          style={{ background: "rgba(245,158,11,0.025)" }}
-        />
-        <div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] rounded-full -z-10"
+          aria-hidden="true"
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] rounded-full pointer-events-none"
           style={{
             background:
               "radial-gradient(ellipse, rgba(245,158,11,0.12), transparent 70%)",
-            animation: "pulse-glow 4s ease-in-out 1s infinite",
           }}
         />
-        <FadeUp>
-          <p className="text-[10px] font-black uppercase tracking-[0.4em] mb-4 text-zinc-500">
-            Sem cartão · Sem burocracia · 15 dias grátis
+        <FadeUp className="relative max-w-2xl mx-auto">
+          <p className="text-xs font-semibold uppercase tracking-widest mb-4 text-amber-500">
+            Sem cartão · 15 dias grátis
           </p>
-          <h3 className="text-5xl md:text-7xl font-black tracking-tighter mb-8">
-            Pronto para o
-            <br />
-            <span className="text-amber-500">próximo nível?</span>
-          </h3>
+          <h2 className="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white mb-6">
+            Coloque sua agenda para rodar hoje.
+          </h2>
+          <p className="text-zinc-400 text-sm sm:text-base mb-9 leading-relaxed">
+            Crie sua conta em menos de 2 minutos, cadastre seus serviços e já
+            comece a receber agendamentos pelo seu link.
+          </p>
           <Link
             href="/cadastrar"
-            className="inline-flex items-center gap-3 bg-amber-500 text-white font-black px-16 py-6 rounded-2xl uppercase text-sm"
-            style={{
-              transition:
-                "transform 0.25s ease, box-shadow 0.25s ease, background 0.2s ease",
-              boxShadow: "0 20px 50px rgba(245,158,11,0.2)",
-            }}
-            onMouseEnter={(e) => {
-              const el = e.currentTarget as HTMLAnchorElement;
-              el.style.transform = "scale(1.06) translateY(-3px)";
-              el.style.boxShadow = "0 30px 70px rgba(245,158,11,0.35)";
-              el.style.background = "#fbbf24";
-            }}
-            onMouseLeave={(e) => {
-              const el = e.currentTarget as HTMLAnchorElement;
-              el.style.transform = "";
-              el.style.boxShadow = "0 20px 50px rgba(245,158,11,0.2)";
-              el.style.background = "#f59e0b";
-            }}
+            className="inline-flex items-center justify-center gap-2.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold px-10 py-4 rounded-xl text-sm transition-all shadow-lg shadow-amber-500/20"
           >
-            Cadastrar-se <FiArrowRight />
+            Criar minha conta grátis <FiArrowRight className="w-4 h-4" />
           </Link>
         </FadeUp>
       </section>
 
       {/* ── FOOTER ── */}
-      <footer className="py-16 border-t border-zinc-900 px-6 bg-black">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8 text-zinc-500">
+      <footer className="py-12 border-t border-zinc-900 px-6 bg-zinc-950">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6 text-zinc-500 text-xs">
           <div className="flex items-center gap-2.5">
-            <div
-              className="w-8 h-8 bg-amber-500 rounded-lg flex items-center justify-center"
-              style={{ transition: "transform 0.3s ease" }}
-              onMouseEnter={(e) =>
-                ((e.currentTarget as HTMLDivElement).style.transform =
-                  "rotate(-10deg) scale(1.1)")
-              }
-              onMouseLeave={(e) =>
-                ((e.currentTarget as HTMLDivElement).style.transform = "")
-              }
-            >
-              <FiCalendar className="text-white w-4 h-4" />
+            <div className="w-8 h-8 bg-amber-500 rounded-lg flex items-center justify-center">
+              <FiCalendar className="text-zinc-950 w-4 h-4" />
             </div>
-            <span className="text-base font-black tracking-tight text-white">
+            <span className="text-base font-bold tracking-tight text-white">
               Vynce
             </span>
           </div>
-          <p className="text-[10px] font-black uppercase tracking-widest">
-            © 2026 — Agendamento inteligente para negócios de serviços
+
+          <p className="text-center">
+            © {currentYear} Vynce — Agendamento online para negócios de serviços.
           </p>
-          <div className="flex gap-6 text-[10px] font-black uppercase tracking-widest">
-            {[
-              { label: "Instagram", href: "#" },
-              { label: "Preços", href: "#precos" },
-              { label: "Login", href: "/login" },
-            ].map((l) => (
-              <a
-                key={l.label}
-                href={l.href}
-                style={{ transition: "color 0.2s ease" }}
-                onMouseEnter={(e) =>
-                  ((e.currentTarget as HTMLAnchorElement).style.color = "#fff")
-                }
-                onMouseLeave={(e) =>
-                  ((e.currentTarget as HTMLAnchorElement).style.color = "")
-                }
-              >
-                {l.label}
-              </a>
-            ))}
-          </div>
+
+          <nav aria-label="Links do rodapé" className="flex flex-wrap justify-center gap-6 font-medium">
+            <a href="#como-funciona" className="hover:text-white transition-colors">
+              Como funciona
+            </a>
+            <a href="#precos" className="hover:text-white transition-colors">
+              Planos
+            </a>
+            <a href="#faq" className="hover:text-white transition-colors">
+              Dúvidas
+            </a>
+            <Link href="/login" className="hover:text-white transition-colors">
+              Entrar
+            </Link>
+          </nav>
         </div>
       </footer>
     </div>
